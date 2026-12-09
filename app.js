@@ -5,6 +5,7 @@
    ========================================================= */
 
 const KEY = 'mydash.v5';
+const isLocal = /^(localhost|127.0.0.1)$/.test(location.hostname);
 const $ = (s, r = document) => r.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,7 +113,7 @@ function migrate(s) {
   return s;
 }
 function load() { try { const r = localStorage.getItem(KEY); if (r) return migrate(JSON.parse(r)); } catch (e) { } return migrate(blank()); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не вдалося зберегти дані'); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не вдалося зберегти дані'); } syncSoon(); }
 let S = load();
 const V = {
   view: 'home', mMonth: monthStart(today()), mDay: today(), mTab: 'cal', bMonth: today().slice(0, 7), bAcc: 'all',
@@ -328,7 +329,7 @@ async function readEventLink(url, pasted = '') {
   ev.note = [res.source ? `Джерело: ${res.source}` : '', text].filter(Boolean).join('\n').slice(0, 1500);
   return ev;
 }
-const LINK_ERR = { BAD_URL: 'Це посилання не відкривається', EMPTY: 'Сторінка не віддала текст (Instagram часто так робить без входу). Скопіюй текст допису і встав його', NET: 'Сервер дашборду не відповідає. Перезапусти node server.js' };
+const LINK_ERR = { BAD_URL: 'Це посилання не відкривається', EMPTY: 'Сторінка не віддала текст (Instagram часто так робить без входу). Скопіюй текст допису і встав його', NET: isLocal ? 'Сервер дашборду не відповідає. Перезапусти node server.js' : 'Читання посилань поки працює лише на комп\'ютері. Встав текст допису' };
 const linkErr = e => LINK_ERR[e] || (/HTTP_40[13]/.test(e) ? 'Сайт не пускає без входу (так буває з Instagram). Скопіюй текст допису' : 'Не вдалося прочитати посилання');
 
 /* =========================================================
@@ -581,7 +582,7 @@ function wishItem(w) {
   const [, kl, ki] = wishKind(w.kind);
   const imgs = (w.files || []).filter(f => fileKind(f) === 'img');
   return `<article class="item" style="--sec:var(--s-subs)" data-act="wishes-edit" data-id="${w.id}">
-    ${imgs.length ? `<div class="wcover ${w.done ? 'faded' : ''}"><img src="${esc(imgs[0].url)}" alt="${esc(w.title)}" loading="lazy">${imgs.length > 1 ? `<span class="wmore">+${imgs.length - 1}</span>` : ''}</div>` : ''}
+    ${imgs.length ? `<div class="wcover ${w.done ? 'faded' : ''}"><img ${fsrc(imgs[0])} alt="${esc(w.title)}" loading="lazy">${imgs.length > 1 ? `<span class="wmore">+${imgs.length - 1}</span>` : ''}</div>` : ''}
     <div class="kv" style="align-items:flex-start"><div class="it ${w.done ? 'strike' : ''}">${esc(w.title)}</div><button class="chk" data-act="wish-done" data-id="${w.id}" aria-label="Здійснилось"><i class="ti ${w.done ? 'ti-square-check' : 'ti-square'}"></i></button></div>
     ${w.note ? `<p class="in">${linkify(w.note)}</p>` : ''}
     <div class="im"><span><i class="ti ${ki}"></i> ${kl}</span>${w.price ? `<b style="color:var(--text)">${money(w.price, w.currency || 'UAH')}</b>` : ''}${w.when ? `<span>${esc(w.when)}</span>` : ''}${linkBtn(w.link)}</div></article>`;
@@ -624,16 +625,31 @@ const linkify = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" 
 const fileKind = f => /^image\//.test(f.type) ? 'img' : /^video\//.test(f.type) ? 'video' : 'file';
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 async function uploadFile(file) {
-  const r = await fetch('/api/upload?name=' + encodeURIComponent(file.name || 'screenshot.png'), { method: 'POST', body: file }).then(r => r.json()).catch(() => ({ error: 'NET' }));
+  file = await shrinkImage(file);
+  const name = file.name || 'Скріншот.png';
+  if (GS.on) { // на Google Диск, щоб файл було видно на всіх пристроях
+    await gAuth(true); await gEnsure();
+    const r = await gUpload(file, { name, parents: [GS.filesFolder] });
+    return { url: 'drive:' + r.id, name, type: file.type || '' };
+  }
+  if (!isLocal) throw new Error('NODRIVE');
+  const r = await fetch('/api/upload?name=' + encodeURIComponent(name), { method: 'POST', body: file }).then(r => r.json()).catch(() => ({ error: 'NET' }));
   if (r.error) throw new Error(r.error);
-  return { url: r.url, name: file.name || 'Скріншот', type: file.type || '' };
+  return { url: r.url, name, type: file.type || '' };
 }
-const dropFile = url => fetch('/api/upload?url=' + encodeURIComponent(url), { method: 'DELETE' }).catch(() => { });
+const dropFile = url => {
+  if (!url) return;
+  if (url.startsWith('drive:')) return gfetch(`${DAPI}/${url.slice(6)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }).catch(() => { });
+  if (isLocal) fetch('/api/upload?url=' + encodeURIComponent(url), { method: 'DELETE' }).catch(() => { });
+};
+const fsrc = f => f.url && f.url.startsWith('drive:') ? `data-drive="${esc(f.url.slice(6))}"` : `src="${esc(f.url)}"`;
+const fhref = f => f.url && f.url.startsWith('drive:') ? `data-drive="${esc(f.url.slice(6))}"` : `href="${esc(f.url)}"`;
 function fileView(f, small) {
   const k = fileKind(f);
-  if (k === 'img') return `<a class="wimg" href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy"></a>`;
-  if (k === 'video') return `<video class="wvid" src="${esc(f.url)}" controls preload="metadata"></video>`;
-  return `<a class="mini" href="${esc(f.url)}" target="_blank" rel="noopener"><i class="ti ti-file" style="font-size:12px"></i> ${esc(f.name)}</a>`;
+  const dr = f.url && f.url.startsWith('drive:');
+  if (k === 'img') return `<a class="wimg" ${dr ? '' : `href="${esc(f.url)}"`} target="_blank" rel="noopener"><img ${fsrc(f)} alt="${esc(f.name)}" loading="lazy"></a>`;
+  if (k === 'video') return `<video class="wvid" ${fsrc(f)} controls preload="metadata"></video>`;
+  return `<a class="mini" ${fhref(f)} target="_blank" rel="noopener"><i class="ti ti-file" style="font-size:12px"></i> ${esc(f.name)}</a>`;
 }
 // Блокноти з розділами: «Робочі моменти» і «Блог» працюють однаково
 const NB = {
@@ -670,11 +686,11 @@ function workFilesUI(m, files, added, label = 'Скріншоти, зображ�
   box.innerHTML = `<span>${label}</span><div class="wdrop" tabindex="0"><i class="ti ti-photo-plus"></i> Перетягни сюди, встав <b>Ctrl+V</b> або <label class="mini" style="cursor:pointer">обери файли<input type="file" multiple hidden ${accept ? `accept="${accept}"` : ''}></label></div><div class="wfiles edit"></div>`;
   m.querySelector('.err').before(box);
   const list = box.querySelector('.wfiles'), drop = box.querySelector('.wdrop');
-  const draw = () => { list.innerHTML = files.map((f, i) => `<div class="wf">${fileView(f, true)}<button type="button" class="icon wx" data-i="${i}" aria-label="Прибрати"><i class="ti ti-x"></i></button></div>`).join(''); };
+  const draw = () => { list.innerHTML = files.map((f, i) => `<div class="wf">${fileView(f, true)}<button type="button" class="icon wx" data-i="${i}" aria-label="Прибрати"><i class="ti ti-x"></i></button></div>`).join(''); hydrateDrive(list); };
   const add = async fl => {
     for (const f of [...fl]) {
       drop.classList.add('busy');
-      try { const u = await uploadFile(f); files.push(u); added.push(u.url); draw(); } catch (e) { toast(e.message === 'NET' ? 'Сервер дашборду не відповідає. Перезапусти node server.js' : 'Не вдалося зберегти файл'); }
+      try { const u = await uploadFile(f); files.push(u); added.push(u.url); draw(); } catch (e) { toast(e.message === 'NODRIVE' ? 'Щоб додавати файли, підключи Google Диск у Налаштуваннях' : e.message === 'NET' ? 'Сервер дашборду не відповідає. Перезапусти node server.js' : /AUTH/.test(e.message) ? 'Підтвердь вхід у Google і спробуй ще раз' : 'Не вдалося зберегти файл'); }
       drop.classList.remove('busy');
     }
   };
@@ -761,9 +777,9 @@ function themePicker() {
   return `<div class="themes">${THEMES.map(([k, l, d]) => `<button class="theme-tile ${S.settings.theme === k ? 'on' : ''}" data-theme="${k}" data-act="set-theme" data-k="${k}"><div class="tp"><div class="tp-side"></div><div class="tp-body"><div class="tp-card" style="--sec:var(--s-tasks)"><i></i><b></b><b class="s"></b></div><div class="tp-card" style="--sec:var(--s-money)"><i></i><b></b><b class="s"></b></div><div class="tp-card" style="--sec:var(--s-ideas)"><i></i><b></b><b class="s"></b></div><div class="tp-card" style="--sec:var(--s-learn)"><i></i><b></b><b class="s"></b></div></div></div><div class="tl"><b>${l}</b><span>${d}</span></div></button>`).join('')}</div>`;
 }
 function vSettings() {
-  return head('Налаштування') + `<div class="stack">${card('--s-home', 'ti-palette', 'Стиль', themePicker())}
+  return head('Налаштування') + `<div class="stack">${syncCard()}${card('--s-home', 'ti-palette', 'Стиль', themePicker())}
     ${card('--s-subs', 'ti-lock', 'PIN щоденника', S.settings.pinHash ? '<button class="btn sm" data-act="pin-change">Змінити PIN</button>' : '<p class="muted">PIN ще не задано. Його попросить щоденник при першому відкритті.</p>')}
-    ${card('--s-tasks', 'ti-database', 'Мої дані', `<p class="muted" style="font-size:13.5px;margin-bottom:12px">Поки все зберігається в цьому браузері на комп'ютері. Час від часу роби копію.</p><div class="chips"><button class="btn sm" data-act="export"><i class="ti ti-download"></i>Зберегти копію</button><button class="btn sm" data-act="import"><i class="ti ti-upload"></i>Відновити з копії</button><button class="btn sm danger" data-act="reset"><i class="ti ti-trash"></i>Очистити все</button></div><input type="file" id="importFile" accept="application/json,.json" hidden>`)}</div>`;
+    ${card('--s-tasks', 'ti-database', 'Мої дані', `<p class="muted" style="font-size:13.5px;margin-bottom:12px">Дані зберігаються на цьому пристрої${GS.on ? ' і на твоєму Google Диску' : ''}. Копію у файл можна зробити будь-коли.</p><div class="chips"><button class="btn sm" data-act="export"><i class="ti ti-download"></i>Зберегти копію</button><button class="btn sm" data-act="import"><i class="ti ti-upload"></i>Відновити з копії</button><button class="btn sm danger" data-act="reset"><i class="ti ti-trash"></i>Очистити все</button></div><input type="file" id="importFile" accept="application/json,.json" hidden>`)}</div>`;
 }
 
 /* =========================================================
@@ -790,7 +806,7 @@ function openForm(cfg) {
   m.classList.toggle('wide', !!cfg.wide);
   MODAL = cfg;
   if ($('#sheet').open) $('#sheet').close();
-  m.showModal(); cfg.after?.(m); addMics(m);
+  m.showModal(); cfg.after?.(m); addMics(m); hydrateDrive(m);
   setTimeout(() => m.querySelector('input[type=text],textarea')?.focus(), 30);
 }
 function submitModal(form) {
@@ -1189,6 +1205,8 @@ const ACT = {
   'wish-kind': d => { V.wishKind = d.k; render(); },
   'wish-done': d => { const w = find('wishes', d.id); w.done = !w.done; save(); render(); if (w.done) toast('Ура! Бажання здійснилось'); },
   'shopcat-add': () => FORMS.shopcat(),
+  gsync: () => syncNow(true),
+  'gsync-off': () => { if (!confirm('Відключити синхронізацію на цьому пристрої? Дані тут і на Диску залишаться.')) return; try { if (GS.token && window.google) google.accounts.oauth2.revoke(GS.token, () => { }); } catch (e) { } for (const k of Object.keys(GS)) delete GS[k]; gsSave(); try { localStorage.removeItem(BASE_KEY); } catch (e) { } setSync('off'); render(); },
   'cats-edit': () => openForm({
     title: 'Категорії бюджету',
     fields: [{ k: 'exp', l: 'Витрати (кожна з нового рядка)', t: 'textarea', h: 220 }, { k: 'inc', l: 'Доходи (кожна з нового рядка)', t: 'textarea', h: 140 },
@@ -1256,7 +1274,7 @@ function render() {
   const b = [['home', 'Головна', 'ti-home'], ['month', 'Місяць', 'ti-calendar-month'], ['+', '', 'ti-plus'], ['budget', 'Бюджет', 'ti-wallet'], ['more', 'Ще', 'ti-menu-2']];
   $('#bnav').innerHTML = b.map(([k, l, i]) => k === '+' ? `<button class="plus" data-act="add" data-k="menu" aria-label="Додати"><i class="ti ${i}"></i></button>` : k === 'more' ? `<button class="${!['home', 'month', 'budget'].includes(v) ? 'on' : ''}" data-act="open-menu"><i class="ti ${i}"></i>${l}</button>` : `<button class="${v === k ? 'on' : ''}" data-act="go" data-v="${k}"><i class="ti ${i}"></i>${l}</button>`).join('');
   if (v === 'diary' && !V.diaryOpen) setTimeout(() => $('.pinf input')?.focus(), 30);
-  addMics($('#main'));
+  addMics($('#main')); hydrateDrive($('#main'));
 }
 /* ---------- Голосове введення (Chrome, українська) ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1332,8 +1350,202 @@ document.addEventListener('change', e => {
 window.addEventListener('hashchange', () => { const nv = location.hash.slice(1) || 'home'; if (V.view === 'diary' && nv !== 'diary') V.diaryOpen = false; V.view = nv; render(); window.scrollTo(0, 0); });
 window.addEventListener('focus', () => { if (V._day !== today()) { V._day = today(); render(); } });
 
+
+/* =========================================================
+   СИНХРОНІЗАЦІЯ З GOOGLE ДИСКОМ
+   Дані: файл «mydash-data.json» у папці «Мій простір» на Диску.
+   Файли (фото, відео): підпапка «Файли». Доступ лише до того, що створив сам дашборд.
+   ========================================================= */
+const GCLIENT = '381128419266-obehnpdm4rcv1a8r6vr4s1ojv0sopk05.apps.googleusercontent.com';
+const GSCOPE = 'https://www.googleapis.com/auth/drive.file';
+const SYNC_KEY = 'mydash.sync', BASE_KEY = 'mydash.base';
+const DAPI = 'https://www.googleapis.com/drive/v3/files', UAPI = 'https://www.googleapis.com/upload/drive/v3/files';
+const GS = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
+const gsSave = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(GS)); } catch (e) { } };
+const GSTATE = { st: GS.on ? 'idle' : 'off', err: '', busy: false, again: false, t: 0 };
+
+let gisP = null;
+const loadGIS = () => gisP || (gisP = new Promise((res, rej) => {
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = res; s.onerror = () => { gisP = null; rej(new Error('NET')); }; document.head.append(s);
+}));
+const tokenOk = () => GS.token && GS.exp > Date.now() + 60000;
+async function gAuth(interactive) {
+  if (tokenOk()) return GS.token;
+  if (!interactive) throw new Error('AUTH');
+  await loadGIS();
+  return new Promise((res, rej) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: GCLIENT, scope: GSCOPE, prompt: GS.on ? '' : 'consent',
+      callback: r => { if (r.error) return rej(new Error('AUTH')); GS.token = r.access_token; GS.exp = Date.now() + (r.expires_in || 3600) * 1000; GS.on = true; gsSave(); res(GS.token); },
+      error_callback: () => rej(new Error('AUTH_POPUP')),
+    });
+    tc.requestAccessToken();
+  });
+}
+async function gfetch(url, opt = {}, interactive = false) {
+  const t = await gAuth(interactive);
+  const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + t } });
+  if (r.status === 401) { GS.token = ''; gsSave(); throw new Error('AUTH'); }
+  if (!r.ok) throw new Error('HTTP_' + r.status);
+  return r;
+}
+async function gFind(name, parent, folder) {
+  const q = `name='${name.replace(/'/g, "\\'")}' and trashed=false` + (parent ? ` and '${parent}' in parents` : '') + (folder ? " and mimeType='application/vnd.google-apps.folder'" : '');
+  const r = await (await gfetch(`${DAPI}?q=${encodeURIComponent(q)}&fields=files(id)&spaces=drive`)).json();
+  return r.files && r.files[0];
+}
+async function gFolder(name, parent) {
+  const f = await gFind(name, parent, true); if (f) return f.id;
+  const body = { name, mimeType: 'application/vnd.google-apps.folder' }; if (parent) body.parents = [parent];
+  return (await (await gfetch(DAPI + '?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json()).id;
+}
+async function gEnsure() {
+  if (!GS.folder) { GS.folder = await gFolder('Мій простір'); gsSave(); }
+  if (!GS.filesFolder) { GS.filesFolder = await gFolder('Файли', GS.folder); gsSave(); }
+}
+async function gUpload(blob, meta, id) {
+  const fd = new FormData();
+  fd.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+  fd.append('file', blob);
+  return (await gfetch(`${UAPI}${id ? '/' + id : ''}?uploadType=multipart&fields=id`, { method: id ? 'PATCH' : 'POST', body: fd })).json();
+}
+
+/* ---------- Злиття: база (останній спільний стан) + цей пристрій + Диск ---------- */
+const J = x => JSON.stringify(x);
+const hasIds = a => Array.isArray(a) && a.every(x => x && typeof x === 'object' && x.id);
+function mergeArr(b, l, r) {
+  const bm = new Map((hasIds(b) ? b : []).map(x => [x.id, x])), lm = new Map(l.map(x => [x.id, x])), rm = new Map(r.map(x => [x.id, x]));
+  const out = [];
+  for (const id of [...lm.keys(), ...[...rm.keys()].filter(id => !lm.has(id))]) {
+    const bi = bm.get(id), li = lm.get(id), ri = rm.get(id);
+    if (li && ri) out.push(J(li) !== J(bi) ? li : ri);
+    else if (li) { if (!bi || J(li) !== J(bi)) out.push(li); }   // на Диску видалено: лишаємо, лише якщо тут нове чи змінене
+    else if (ri) { if (!bi || J(ri) !== J(bi)) out.push(ri); }   // тут видалено: лишаємо, лише якщо там нове чи змінене
+  }
+  return out;
+}
+function mergeObj(b, l, r) {
+  const o = {};
+  for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) { const v = J(l[k]) !== J(b[k]) ? l[k] : r[k]; if (v !== undefined) o[k] = v; }
+  return o;
+}
+function merge3(B, L, R) {
+  B = B || {}; const out = {};
+  for (const k of new Set([...Object.keys(L), ...Object.keys(R)])) {
+    const b = B[k], l = L[k], r = R[k];
+    if (hasIds(l) && hasIds(r)) out[k] = mergeArr(b, l, r);
+    else if (k === 'settings' && l && r) out[k] = mergeObj(b || {}, l, r);
+    else { const v = J(l) !== J(b) ? (l === undefined ? r : l) : (r === undefined ? l : r); if (v !== undefined) out[k] = v; }
+  }
+  return out;
+}
+const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'sales', 'withdrawals'];
+const pristine = s => USER_COLLS.every(k => !(s[k] || []).length);
+
+async function syncNow(interactive = false) {
+  if (!GS.on && !interactive) return;
+  if (GSTATE.busy) { GSTATE.again = true; return; }
+  GSTATE.busy = true; setSync('sync');
+  try {
+    await gAuth(interactive); await gEnsure();
+    const snap = J(S);
+    let remote = null;
+    if (!GS.dataId) { const f = await gFind('mydash-data.json', GS.folder); if (f) { GS.dataId = f.id; gsSave(); } }
+    if (GS.dataId) {
+      try { remote = await (await gfetch(`${DAPI}/${GS.dataId}?alt=media`, { cache: 'no-store' })).json(); }
+      catch (e) { if (/HTTP_404/.test(e.message)) { GS.dataId = ''; gsSave(); } else throw e; }
+    }
+    let base = null; try { base = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); } catch (e) { }
+    let merged;
+    if (!remote) merged = JSON.parse(snap);
+    else if (!base) {
+      if (pristine(S) || confirm('На Google Диску вже є дані «Мій простір». Замінити ними те, що є на цьому пристрої?\n\n«Скасувати» — нічого не змінювати і не синхронізувати.')) merged = migrate(remote);
+      else throw new Error('CANCEL');
+    } else merged = migrate(merge3(base, JSON.parse(snap), remote));
+    const uploaded = J(merged);
+    if (!remote || uploaded !== J(remote)) {
+      const r = await gUpload(new Blob([uploaded], { type: 'application/json' }), GS.dataId ? {} : { name: 'mydash-data.json', parents: [GS.folder], mimeType: 'application/json' }, GS.dataId);
+      GS.dataId = r.id;
+    }
+    // якщо за час синхронізації тут щось змінили — додаємо це зверху і дошлемо наступним кругом
+    if (J(S) !== snap) { merged = migrate(merge3(JSON.parse(snap), S, merged)); GSTATE.again = true; }
+    const txt = J(merged), changed = J(S) !== txt;
+    S = merged;
+    try { localStorage.setItem(KEY, txt); localStorage.setItem(BASE_KEY, uploaded); } catch (e) { }
+    GS.last = Date.now(); gsSave();
+    setSync('ok');
+    if (changed && !$('#modal').open) { applyTheme(); render(); }
+  } catch (e) {
+    const m = e.message || '';
+    setSync(m === 'AUTH' || m === 'AUTH_POPUP' ? 'auth' : m === 'CANCEL' ? 'idle' : 'err', m);
+    if (interactive && m === 'AUTH_POPUP') toast('Вікно входу Google закрилось. Спробуй ще раз');
+    if (interactive && /HTTP_|NET|Failed/.test(m)) toast('Не вдалося синхронізувати. Перевір інтернет');
+  } finally {
+    GSTATE.busy = false;
+    if (GSTATE.again) { GSTATE.again = false; syncSoon(1500); }
+  }
+}
+function syncSoon(ms = 4000) { if (!GS.on) return; clearTimeout(GSTATE.t); GSTATE.t = setTimeout(() => syncNow(false), ms); }
+function setSync(st, err = '') { GSTATE.st = st; GSTATE.err = err; drawSyncChip(); if (V.view === 'settings' && !$('#modal').open) { const c = $('#syncCard'); if (c) c.outerHTML = syncCard(); } }
+function drawSyncChip() {
+  let el = $('#syncChip'); if (!el) { el = document.createElement('button'); el.id = 'syncChip'; el.className = 'sync-chip'; el.dataset.act = 'gsync'; document.body.append(el); }
+  const map = { auth: ['ti-cloud-lock', 'Синхронізувати'], err: ['ti-cloud-x', 'Помилка синхронізації'], sync: ['ti-loader-2 spin', 'Синхронізую…'] };
+  const v = GS.on && map[GSTATE.st];
+  el.hidden = !v; if (v) { el.innerHTML = `<i class="ti ${v[0]}"></i><span>${v[1]}</span>`; el.classList.toggle('quiet', GSTATE.st === 'sync'); }
+}
+function syncCard() {
+  const when = GS.last ? new Date(GS.last).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'ще не було';
+  const body = !GS.on
+    ? `<p class="muted" style="font-size:13.5px;margin-bottom:12px">Підключи свій Google Диск, щоб дані й файли були однакові на комп'ютері й телефоні. Дашборд бачитиме лише власну папку «Мій простір» на Диску, а не інші твої файли.</p><button class="btn primary" data-act="gsync"><i class="ti ti-brand-google-drive"></i>Підключити Google Диск</button>`
+    : `<div class="kv"><span>Остання синхронізація</span><b>${when}</b></div>
+       ${GSTATE.st === 'auth' ? '<p class="muted" style="font-size:13px;margin-top:6px">Google просить підтвердити вхід (так буває раз на годину). Натисни «Синхронізувати зараз».</p>' : ''}
+       ${GSTATE.st === 'err' ? `<p style="font-size:13px;margin-top:6px;color:var(--danger)">Остання спроба не вдалася${GSTATE.err ? ` (${esc(GSTATE.err)})` : ''}. Перевір інтернет і спробуй ще раз.</p>` : ''}
+       <div class="chips" style="margin-top:12px"><button class="btn sm primary" data-act="gsync" ${GSTATE.busy ? 'disabled' : ''}><i class="ti ti-refresh ${GSTATE.busy ? 'spin' : ''}"></i>Синхронізувати зараз</button>${GS.folder ? `<a class="btn sm" href="https://drive.google.com/drive/folders/${esc(GS.folder)}" target="_blank" rel="noopener"><i class="ti ti-folder"></i>Папка на Диску</a>` : ''}<button class="btn sm" data-act="gsync-off">Відключити</button></div>`;
+  return `<div id="syncCard">${card('--s-learn', 'ti-cloud', 'Синхронізація з Google Диском', body)}</div>`;
+}
+
+/* ---------- Файли на Диску ---------- */
+// Великі фото зменшуємо до 2000 px (JPEG 85%): на екрані так само, а місця в десятки разів менше
+async function shrinkImage(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400e3) return file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    if (k === 1 && file.size < 1.5e6) return file;
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+    return b && b.size < file.size ? new File([b], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch (e) { return file; }
+}
+const DRIVE_URLS = new Map();
+function driveURL(id) {
+  if (DRIVE_URLS.has(id)) return DRIVE_URLS.get(id);
+  const p = (async () => {
+    const key = location.origin + '/__drive/' + id;
+    let res = null, c = null;
+    try { c = await caches.open('mydash-files'); res = await c.match(key); } catch (e) { }
+    if (!res) { const r = await gfetch(`${DAPI}/${id}?alt=media`); if (c) { try { await c.put(key, r.clone()); } catch (e) { } } res = r; }
+    return URL.createObjectURL(await res.blob());
+  })();
+  p.catch(() => DRIVE_URLS.delete(id));
+  DRIVE_URLS.set(id, p); return p;
+}
+function hydrateDrive(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-drive]:not([data-ok])').forEach(el => {
+    el.dataset.ok = '1';
+    driveURL(el.dataset.drive).then(u => { if (el.tagName === 'A') el.href = u; else el.src = u; const a = el.closest('a.wimg'); if (a) a.href = u; })
+      .catch(() => { el.removeAttribute('data-ok'); el.classList.add('nofile'); });
+  });
+}
+
 V.view = location.hash.slice(1) || 'home'; V._day = today();
 // Розширення могло привітатися раніше, ніж завантажився дешборд, тож питаємо саме
 extCall({ cmd: 'ping' }, 3000).then(r => { if (r.ok) { EXT.version = r.version; EXT.ok = true; render(); } });
 applyTheme(); save(); render();
+drawSyncChip();
+if (GS.on) { loadGIS().catch(() => { }); if (tokenOk()) syncNow(false); else setSync('auth'); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !GS.on) return; if (tokenOk()) syncNow(false); else setSync('auth'); });
+setInterval(() => { if (GS.on && tokenOk() && document.visibilityState === 'visible') syncNow(false); }, 5 * 60 * 1000);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

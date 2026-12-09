@@ -1,5 +1,5 @@
 // Офлайн-режим: спершу мережа, якщо її немає — збережена копія.
-const CACHE = 'mydash-v7';
+const CACHE = 'mydash-v8';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || req.url.includes('bank.gov.ua') || req.url.includes('/api/') || req.url.includes('/work-files/')) return;
+  if (req.method !== 'GET' || req.url.includes('bank.gov.ua') || req.url.includes('/api/') || req.url.includes('/work-files/') || /googleapis.com|google.com|gstatic.com/.test(req.url)) return;
   e.respondWith(
     fetch(req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
