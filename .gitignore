@@ -1,0 +1,11 @@
+# У репозиторій потрапляють ТІЛЬКИ файли дашборда (все інше ігнорується)
+/*
+!/.gitignore
+!/index.html
+!/app.js
+!/styles.css
+!/sw.js
+!/manifest.webmanifest
+!/icon.svg
+!/server.js
+!/extension/
