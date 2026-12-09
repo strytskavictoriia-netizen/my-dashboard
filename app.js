@@ -1482,7 +1482,7 @@ async function syncNow(interactive = false) {
     if (interactive && m === 'AUTH_POPUP') toast('Вікно входу Google закрилось. Спробуй ще раз');
     if (interactive && /HTTP_|NET|Failed/.test(m)) toast('Не вдалося синхронізувати. Перевір інтернет');
   } finally {
-    GSTATE.busy = false;
+    GSTATE.busy = false; setSync(GSTATE.st, GSTATE.err);
     if (GSTATE.again) { GSTATE.again = false; syncSoon(1500); }
   }
 }
