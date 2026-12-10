@@ -1451,11 +1451,13 @@ async function syncNow(interactive = false) {
     await gAuth(interactive); await gEnsure();
     const snap = J(S);
     let remote = null;
-    if (!GS.dataId) { const f = await gFind('mydash-data.json', GS.folder); if (f) { GS.dataId = f.id; gsSave(); } }
-    if (GS.dataId) {
-      try { remote = await (await gfetch(`${DAPI}/${GS.dataId}?alt=media`, { cache: 'no-store' })).json(); }
-      catch (e) { if (/HTTP_404/.test(e.message)) { GS.dataId = ''; gsSave(); } else throw e; }
-    }
+    // Щоразу шукаємо файл даних заново: якщо їх випадково стало кілька, беремо найсвіжіший і доливаємо в нього решту
+    const dq = encodeURIComponent(`name='mydash-data.json' and trashed=false and '${GS.folder}' in parents`);
+    const dfiles = (await (await gfetch(`${DAPI}?q=${dq}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc&spaces=drive`, { cache: 'no-store' })).json()).files || [];
+    GS.dataId = dfiles[0] ? dfiles[0].id : ''; gsSave();
+    const extras = dfiles.slice(1).map(f => f.id);
+    if (GS.dataId) remote = await (await gfetch(`${DAPI}/${GS.dataId}?alt=media`, { cache: 'no-store' })).json();
+    for (const id of extras) { const x = await (await gfetch(`${DAPI}/${id}?alt=media`, { cache: 'no-store' })).json(); remote = merge3({}, remote, x); }
     let base = null; try { base = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); } catch (e) { }
     let merged;
     if (!remote) merged = JSON.parse(snap);
@@ -1464,10 +1466,11 @@ async function syncNow(interactive = false) {
       else throw new Error('CANCEL');
     } else merged = migrate(merge3(base, JSON.parse(snap), remote));
     const uploaded = J(merged);
-    if (!remote || uploaded !== J(remote)) {
+    if (!remote || extras.length || uploaded !== J(remote)) {
       const r = await gUpload(new Blob([uploaded], { type: 'application/json' }), GS.dataId ? {} : { name: 'mydash-data.json', parents: [GS.folder], mimeType: 'application/json' }, GS.dataId);
       GS.dataId = r.id;
     }
+    for (const id of extras) await gfetch(`${DAPI}/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }).catch(() => { });
     // якщо за час синхронізації тут щось змінили — додаємо це зверху і дошлемо наступним кругом
     if (J(S) !== snap) { merged = migrate(merge3(JSON.parse(snap), S, merged)); GSTATE.again = true; }
     const txt = J(merged), changed = J(S) !== txt;
@@ -1546,6 +1549,7 @@ extCall({ cmd: 'ping' }, 3000).then(r => { if (r.ok) { EXT.version = r.version; 
 applyTheme(); save(); render();
 drawSyncChip();
 if (GS.on) { loadGIS().catch(() => { }); if (tokenOk()) syncNow(false); else setSync('auth'); }
+document.addEventListener('click', () => { if (GS.on && !tokenOk() && !GSTATE.busy && window.google) syncNow(true); }, true);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !GS.on) return; if (tokenOk()) syncNow(false); else setSync('auth'); });
 setInterval(() => { if (GS.on && tokenOk() && document.visibilityState === 'visible') syncNow(false); }, 5 * 60 * 1000);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

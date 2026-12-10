@@ -1,5 +1,5 @@
 // Офлайн-режим: спершу мережа, якщо її немає — збережена копія.
-const CACHE = 'mydash-v9';
+const CACHE = 'mydash-v10';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
