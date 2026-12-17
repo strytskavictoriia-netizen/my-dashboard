@@ -97,7 +97,7 @@ function blank() {
     platforms: [P('stocks', 'Adobe Stock'), P('stocks', 'Dreamstime'), P('stocks', 'Magnific'), P('stocks', 'Shutterstock'), P('pod', 'Redbubble')],
     withdrawals: [], sales: [], sideIdeas: [], materials: [], resources: [],
     courses: [], wishlist: [], ideas: [], diary: [], premieres: [],
-    films: [], series: [], books: [], watch: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
+    films: [], series: [], books: [], watch: [], channels: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
   };
 }
 // Посилання на твої акаунти й кінотеатри (додаються, якщо поле ще порожнє)
@@ -747,7 +747,7 @@ function vPremieres() {
    ========================================================= */
 function seriesProgress(s) { let w = 0, t = 0; (s.seasons || []).forEach(se => { t += se.eps.length; w += se.eps.filter(Boolean).length; }); return [w, t]; }
 function vMedia() {
-  const T = [['films', 'Кіно', S.films.length], ['series', 'Серіали', S.series.length], ['books', 'Книги', S.books.length], ['watch', 'Подивитись', S.watch.filter(w => !w.watched).length]];
+  const T = [['films', 'Кіно', S.films.length], ['series', 'Серіали', S.series.length], ['books', 'Книги', S.books.length], ['watch', 'Подивитись', S.watch.filter(w => !w.watched).length], ['channels', 'YouTube-канали', S.channels.length]];
   let body = '';
   if (V.mediaTab === 'films') {
     const l = [...S.films].sort((a, b) => a.watched - b.watched || a.title.localeCompare(b.title, 'uk'));
@@ -757,6 +757,11 @@ function vMedia() {
     const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
     const sub = w => [w.source || host(w.link), w.about].filter(Boolean).map(esc).concat(w.impression ? [`<i>Враження:</i> ${esc(w.impression.slice(0, 120))}`] : []).join(' · ');
     body = card('--s-books', 'ti-player-play', 'Подивитись', l.map(w => `<div class="row"><button class="chk" data-act="watch-toggle" data-id="${w.id}" aria-label="Подивилася"><i class="ti ${w.watched ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm click" data-act="watch-edit" data-id="${w.id}"><div class="rt ${w.watched ? 'strike' : ''}">${esc(w.title)}</div>${sub(w) ? `<div class="rs">${sub(w)}</div>` : ''}</div>${linkBtn(w.link, 'Дивитись')}</div>`).join('') || empty('Додавай відео з YouTube, TED чи інших сайтів з посиланням'), `<button class="mini" data-act="add" data-k="watchItem">+ відео</button>`);
+  } else if (V.mediaTab === 'channels') {
+    // Спершу ті, що ще не дивилася, далі улюблені, решта
+    const l = [...S.channels].sort((a, b) => (a.seen - b.seen) || (b.fav - a.fav) || a.title.localeCompare(b.title, 'uk'));
+    const sub = c => [c.topic, c.about].filter(Boolean).map(esc).concat(c.impression ? [`<i>Враження:</i> ${esc(c.impression.slice(0, 120))}`] : []).join(' · ');
+    body = card('--s-books', 'ti-brand-youtube', 'YouTube-канали', l.map(c => `<div class="row"><button class="chk" data-act="yt-toggle" data-id="${c.id}" aria-label="Подивилася канал"><i class="ti ${c.seen ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm click" data-act="yt-edit" data-id="${c.id}"><div class="rt">${c.fav ? '<i class="ti ti-star-filled" style="color:var(--s-subs);font-size:13px"></i> ' : ''}${esc(c.title)}${c.seen ? ' <span class="chip">дивилася</span>' : ''}</div>${sub(c) ? `<div class="rs">${sub(c)}</div>` : ''}</div>${linkBtn(c.link, 'Канал')}</div>`).join('') || empty('Додавай YouTube-канали, які цікаво подивитися: назва і посилання на канал'), `<button class="mini" data-act="add" data-k="ytChannel">+ канал</button>`);
   } else if (V.mediaTab === 'books') {
     const ST = [['want', 'Хочу прочитати'], ['reading', 'Читаю'], ['done', 'Прочитала']];
     body = `<div class="cols">${ST.map(([k, l]) => { const list = S.books.filter(b => b.status === k); return `<div><div class="col-h">${l}<span class="n">${list.length}</span></div>${list.map(b => `<article class="item" style="--sec:var(--s-books)" data-act="book-edit" data-id="${b.id}"><div class="it">${esc(b.title)}</div>${b.author ? `<p class="in">${esc(b.author)}</p>` : ''}${b.impression ? `<p class="in"><i>Враження:</i> ${esc(b.impression.slice(0, 140))}</p>` : ''}<div class="im">${k !== 'done' ? `<button class="mini" data-act="book-next" data-id="${b.id}">${k === 'want' ? 'Почати' : 'Прочитала'} →</button>` : ''}</div></article>`).join('') || empty('Порожньо')}</div>`; }).join('')}</div>`;
@@ -766,7 +771,7 @@ function vMedia() {
       ${s.impression ? `<p class="in" style="margin-top:8px"><i>Враження:</i> ${esc(s.impression)}</p>` : ''}
       <div class="acc-acts"><button class="btn sm" data-act="season-add" data-id="${s.id}"><i class="ti ti-plus"></i>Сезон</button></div></section>`; }).join('') || `<section class="card">${empty('Додай серіал, потім сезони з кількістю серій. Викреслюй серії, які подивилася.')}</section>`}</div>`;
   }
-  const k = { films: 'film', series: 'series', books: 'book', watch: 'watchItem' }[V.mediaTab], l = { films: 'Фільм', series: 'Серіал', books: 'Книга', watch: 'Відео' }[V.mediaTab];
+  const k = { films: 'film', series: 'series', books: 'book', watch: 'watchItem', channels: 'ytChannel' }[V.mediaTab], l = { films: 'Фільм', series: 'Серіал', books: 'Книга', watch: 'Відео', channels: 'Канал' }[V.mediaTab];
   return head('Кіно, серіали, книги', '', addBtn(k, l)) + `<div class="toolbar">${tabs(V.mediaTab, 'media-tab', T)}</div>` + body;
 }
 
@@ -1071,6 +1076,9 @@ const FORMS = {
     del: delFn('premieres', x),
   }),
   film: (x = {}) => openForm({ title: x.id ? 'Фільм' : 'Новий фільм', fields: [{ k: 'title', l: 'Назва', req: 1 }, { k: 'about', l: 'Що це', ph: 'Жанр, хто порадив, де дивитися…' }, { k: 'watched', l: 'Переглянуто', t: 'check' }, { k: 'impression', l: 'Враження (за бажанням)', t: 'textarea' }], values: x, save: v => upsert('films', x, v), del: delFn('films', x) }),
+  ytChannel: (x = {}) => openForm({ title: x.id ? 'YouTube-канал' : 'Новий YouTube-канал', fields: [{ k: 'link', l: 'Посилання на канал', ph: 'https://youtube.com/@назва' }, { k: 'title', l: 'Назва каналу', ph: 'Підставиться з посилання, якщо залишити порожньою' }, { k: 'topic', l: 'Тема', ph: 'Подорожі, дизайн, історія…' }, { k: 'about', l: 'Чому цікавий / хто порадив' }, { t: 'row', f: [{ k: 'seen', l: 'Вже дивилася', t: 'check' }, { k: 'fav', l: 'Улюблений', t: 'check' }] }, { k: 'impression', l: 'Враження (за бажанням)', t: 'textarea' }], values: x,
+    validate: v => { if (!v.title) { const m = (v.link || '').match(/youtube\.com\/(?:@|c\/|user\/)([^/?#]+)/i); if (m) v.title = decodeURIComponent(m[1]); } return v.title ? '' : 'Вкажи назву або посилання на канал'; },
+    save: v => upsert('channels', x, x.id ? v : { added: today(), ...v }), del: delFn('channels', x) }),
   watchItem: (x = {}) => openForm({ title: x.id ? 'Подивитись' : 'Нове відео', fields: [{ k: 'title', l: 'Назва', req: 1 }, { k: 'link', l: 'Посилання', ph: 'https://youtube.com/…' }, { k: 'source', l: 'Де (за бажанням)', ph: 'YouTube, TED…' }, { k: 'about', l: 'Про що / хто порадив' }, { k: 'watched', l: 'Подивилася', t: 'check' }, { k: 'impression', l: 'Враження (за бажанням)', t: 'textarea' }], values: x, save: v => upsert('watch', x, x.id ? v : { added: today(), ...v }), del: delFn('watch', x) }),
   book: (x = {}) => openForm({ title: x.id ? 'Книга' : 'Нова книга', fields: [{ k: 'title', l: 'Назва', req: 1 }, { k: 'author', l: 'Автор' }, { k: 'status', l: 'Статус', t: 'select', o: [['want', 'Хочу прочитати'], ['reading', 'Читаю'], ['done', 'Прочитала']] }, { k: 'impression', l: 'Враження (за бажанням)', t: 'textarea' }], values: { status: 'want', ...x }, save: v => upsert('books', x, v), del: delFn('books', x) }),
   series: (x = {}) => openForm({
@@ -1087,7 +1095,7 @@ const ADD = {
   stream: () => FORMS.stream(), platform: d => FORMS.platform({ stream: d.s || V.incTab }), withdrawal: d => FORMS.withdrawal({ platform: d.p }),
   sale: d => FORMS.sale({ platform: d.p, stream: d.s || (d.p ? find('platforms', d.p)?.stream : V.incTab) }), material: d => FORMS.material({ stream: d.s || V.incTab }), resource: () => FORMS.resource(),
   course: () => FORMS.course(), wish: () => FORMS.wish(), idea: () => FORMS.idea(), diary: () => { if (!V.diaryOpen) { go('diary'); return; } FORMS.diary(); },
-  premiere: () => FORMS.premiere(), film: () => FORMS.film(), watchItem: () => FORMS.watchItem(), series: () => FORMS.series(), book: () => FORMS.book(), menu: () => openSheet('add'),
+  premiere: () => FORMS.premiere(), film: () => FORMS.film(), watchItem: () => FORMS.watchItem(), ytChannel: () => FORMS.ytChannel(), series: () => FORMS.series(), book: () => FORMS.book(), menu: () => openSheet('add'),
 };
 
 /* ---------- Шторки ---------- */
@@ -1096,7 +1104,7 @@ function openSheet(kind) {
   if (kind === 'add') {
     const items = [['task', 'Справа', 'ti-checkbox', '--s-tasks'], ['event', 'Подія', 'ti-calendar-event', '--s-films'], ['bday', 'День народження', 'ti-cake', '--s-subs'], ['sub', 'Підписка', 'ti-credit-card', '--s-money'],
       ['expense', 'Витрата', 'ti-receipt', '--s-money'], ['income', 'Дохід', 'ti-coin', '--s-money'], ['transfer', 'Переказ', 'ti-arrows-exchange', '--s-money'], ['idea', 'Ідея', 'ti-bulb', '--s-ideas'],
-      ['course', 'Курс', 'ti-school', '--s-tasks'], ['film', 'Фільм', 'ti-movie', '--s-books'], ['series', 'Серіал', 'ti-device-tv', '--s-books'], ['book', 'Книга', 'ti-book', '--s-books'], ['watchItem', 'Відео', 'ti-player-play', '--s-books']];
+      ['course', 'Курс', 'ti-school', '--s-tasks'], ['film', 'Фільм', 'ti-movie', '--s-books'], ['series', 'Серіал', 'ti-device-tv', '--s-books'], ['book', 'Книга', 'ti-book', '--s-books'], ['watchItem', 'Відео', 'ti-player-play', '--s-books'], ['ytChannel', 'YouTube-канал', 'ti-brand-youtube', '--s-books']];
     sh.innerHTML = `<div class="sh"><div class="mhead"><h2>Додати</h2><button class="icon" data-act="close-sheet" aria-label="Закрити"><i class="ti ti-x"></i></button></div><div class="sgrid">${items.map(([k, l, i, s]) => `<button class="sbtn" style="--sec:var(${s})" data-act="add" data-k="${k}"><i class="ti ${i}"></i>${l}</button>`).join('')}</div></div>`;
   } else sh.innerHTML = `<div class="sh"><div class="mhead"><h2>Розділи</h2><button class="icon" data-act="close-sheet" aria-label="Закрити"><i class="ti ti-x"></i></button></div><div class="slist">${navHTML()}</div></div>`;
   sh.showModal();
@@ -1108,7 +1116,7 @@ function openSheet(kind) {
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2800); }
 function go(v) { if (location.hash !== '#' + v) location.hash = v; else render(); }
 function applyTheme() { document.documentElement.dataset.theme = S.settings.theme; const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = THEME_COLOR[S.settings.theme] || '#111215'; }
-const editors = { 'task-edit': 'tasks:task', 'event-edit': 'events:event', 'bday-edit': 'birthdays:bday', 'sub-edit': 'subs:sub', 'tx-edit': 'tx:tx', 'acc-edit': 'accounts:account', 'stream-edit': 'streams:stream', 'plat-edit': 'platforms:platform', 'w-edit': 'withdrawals:withdrawal', 'sale-edit': 'sales:sale', 'sidea-edit': 'sideIdeas:sidea', 'mat-edit': 'materials:material', 'res-edit': 'resources:resource', 'course-edit': 'courses:course', 'wish-edit': 'wishlist:wish', 'idea-edit': 'ideas:idea', 'diary-edit': 'diary:diary', 'premiere-edit': 'premieres:premiere', 'film-edit': 'films:film', 'wishes-edit': 'wishes:wishes', 'shop-edit': 'shop:shop', 'shopcat-edit': 'shopCats:shopcat', 'bond-edit': 'bonds:bond', 'watch-edit': 'watch:watchItem', 'book-edit': 'books:book', 'series-edit': 'series:series' };
+const editors = { 'task-edit': 'tasks:task', 'event-edit': 'events:event', 'bday-edit': 'birthdays:bday', 'sub-edit': 'subs:sub', 'tx-edit': 'tx:tx', 'acc-edit': 'accounts:account', 'stream-edit': 'streams:stream', 'plat-edit': 'platforms:platform', 'w-edit': 'withdrawals:withdrawal', 'sale-edit': 'sales:sale', 'sidea-edit': 'sideIdeas:sidea', 'mat-edit': 'materials:material', 'res-edit': 'resources:resource', 'course-edit': 'courses:course', 'wish-edit': 'wishlist:wish', 'idea-edit': 'ideas:idea', 'diary-edit': 'diary:diary', 'premiere-edit': 'premieres:premiere', 'film-edit': 'films:film', 'wishes-edit': 'wishes:wishes', 'shop-edit': 'shop:shop', 'shopcat-edit': 'shopCats:shopcat', 'bond-edit': 'bonds:bond', 'watch-edit': 'watch:watchItem', 'yt-edit': 'channels:ytChannel', 'book-edit': 'books:book', 'series-edit': 'series:series' };
 const ACT = {
   go: d => { $('#sheet').open && $('#sheet').close(); go(d.v); },
   add: d => ADD[d.k](d),
@@ -1229,6 +1237,7 @@ const ACT = {
   'p-shift': d => { V.pMonth = addMonths(V.pMonth, Number(d.n)); render(); },
   'cinema-edit': d => { const i = Number(d.i), c = S.settings.cinemas[i] || {}; openForm({ title: i < 0 ? 'Новий кінотеатр' : 'Кінотеатр', fields: [{ k: 'name', l: 'Назва', req: 1 }, { k: 'city', l: 'Місто' }, { k: 'url', l: 'Посилання на розклад або афішу', ph: 'https://…' }], values: c, save: v => { if (i < 0) S.settings.cinemas.push(v); else S.settings.cinemas[i] = v; }, del: i < 0 ? null : () => S.settings.cinemas.splice(i, 1) }); },
   'media-tab': d => { V.mediaTab = d.k; render(); },
+  'yt-toggle': d => { const c = find('channels', d.id); c.seen = !c.seen; save(); render(); },
   'watch-toggle': d => { const w = find('watch', d.id); w.watched = !w.watched; save(); render(); if (w.watched) FORMS.watchItem(w); },
   'film-toggle': d => { const f = find('films', d.id); f.watched = !f.watched; save(); render(); if (f.watched) FORMS.film(f); },
   'book-next': d => { const b = find('books', d.id); b.status = b.status === 'want' ? 'reading' : 'done'; save(); render(); if (b.status === 'done') FORMS.book(b); },
@@ -1440,7 +1449,7 @@ function merge3(B, L, R) {
   }
   return out;
 }
-const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'sales', 'withdrawals'];
+const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'channels', 'sales', 'withdrawals'];
 const pristine = s => USER_COLLS.every(k => !(s[k] || []).length);
 
 async function syncNow(interactive = false) {
