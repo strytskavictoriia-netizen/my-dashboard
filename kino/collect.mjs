@@ -11,7 +11,7 @@ const NOW = Date.now(), H = 36e5, NEWS_H = 48, TRAILER_DAYS = 30;
 const ent = s => String(s || '').replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '')
   .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
   .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-const text = s => ent(ent(s).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+const text = s => ent(ent(s).replace(/<br\s*\/?>/gi, ' ').replace(/<\/?[a-z!][^>]*>/gi, '').replace(/<([^<>]{1,60})>/g, '«$1»')).replace(/\s+/g, ' ').trim();
 const tag = (x, n) => (x.match(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`, 'i')) || [])[1] || '';
 const cut = (s, n) => s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s;
 
@@ -30,7 +30,7 @@ async function pool(list, n, fn) { const res = []; let i = 0; await Promise.all(
 const parse = {
   feed: x => [...x.matchAll(/<(item|entry)[\s>][\s\S]*?<\/\1>/g)].map(([m]) => ({
     t: text(tag(m, 'title')), d: Date.parse(ent(tag(m, 'pubDate') || tag(m, 'published') || tag(m, 'updated') || tag(m, 'dc:date')).trim()),
-    u: (text(tag(m, 'link')) || ent((m.match(/<link[^>]+rel="alternate"[^>]*href="([^"]+)"/) || m.match(/<link[^>]+href="([^"]+)"/) || m.match(/<enclosure[^>]+url="([^"]+)"/) || [])[1])).trim(), pub: text(tag(m, 'source')),
+    u: (text(tag(m, 'link')) || ent((m.match(/<link[^>]+rel="alternate"[^>]*href="([^"]+)"/) || m.match(/<link[^>]+href="([^"]+)"/) || m.match(/<enclosure[^>]+url="([^"]+)"/) || [])[1])).trim(), pub: text(tag(m, 'source')), x: text(tag(m, 'description') || tag(m, 'summary')),
   })),
   tg: x => x.split(/<div class="tgme_widget_message_wrap/).slice(1).map(m => ({
     t: cut(text((m.match(/<div class="tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/) || [])[1]), 190), d: Date.parse((m.match(/<time[^>]+datetime="([^"]+)"/) || [])[1]),
@@ -61,7 +61,7 @@ const raw = (await pool(sources, 12, async s => {
     status.push({ name: s.name, ok: list.length > 0 });
     return list.map(x => {
       let t = x.t; if (s.type === 'gn') t = t.replace(/\s[-–—]\s[^-–—]{2,60}$/, '');
-      return { ...x, t: cut(t, 220), s: s.type === 'gn' && x.pub ? x.pub : s.name, src: s };
+      return { ...x, x: s.type === 'rss' ? cut((x.x || '').replace(/(The post .* appeared first on.*|Read more.*|Continue reading.*|\[…\]|\[\.\.\.\])$/i, '').trim(), 260) : '', t: cut(t, 220), s: s.type === 'gn' && x.pub ? x.pub : s.name, src: s };
     }).filter(x => x.t.length > 14 && /^https?:\/\//.test(x.u) && x.d <= NOW + H && NOW - x.d < NEWS_H * H && !junk.test(x.t) && !russian(x.t) && (!MIXED.has(s.name) || FILM.test(x.t)))
       .sort((a, b) => b.d - a.d).slice(0, s.core ? 15 : 8);
   } catch (e) { status.push({ name: s.name, ok: false, err: String(e.message || e) }); return []; }
@@ -79,6 +79,7 @@ const items = clusters.map(c => {
   const o = { t: a.t, u: a.u, s: a.s, d: Math.max(...c.items.map(x => x.d)), c: catOf(a.src, a.t), l: a.src.lang, n: names.length, r: names.length * 3 + (a.src.core ? 2 : 0) + Math.min(4, (a.k || 0) / 10) };
   if (names.length > 1) o.also = c.items.slice(1).filter((x, i, l) => x.s !== a.s && l.findIndex(y => y.s === x.s) === i).slice(0, 4).map(x => ({ s: x.s, u: x.u }));
   if (a.k) o.k = a.k;
+  const x = c.items.map(i => i.x || '').find(v => v.length > 60 && !/^(Link URL|Comments|Votes)/.test(v) && v.slice(0, 40) !== a.t.slice(0, 40)); if (x) o.x = x;
   return o;
 }).sort((a, b) => b.r - a.r || b.d - a.d);
 const per = {}, news = items.filter(x => (per[x.c] = (per[x.c] || 0) + 1) <= 60).map(({ r, ...x }) => x);

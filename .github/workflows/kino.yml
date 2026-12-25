@@ -1,4 +1,5 @@
-# Кожні 3 години збирає кіноновини й трейлери та кладе їх у гілку kino-data (main не змінюється)
+# Кожні 3 години збирає кіноновини, трейлери й прем'єри, перекладає українською
+# і кладе готові дані в гілку kino-data (main не змінюється). Ключі не потрібні: модель працює прямо тут.
 name: Кіноновини і трейлери
 on:
   schedule:
@@ -10,10 +11,13 @@ on:
 permissions:
   contents: write
 concurrency: kino
+env:
+  LLAMA: b13710
+  MODEL_URL: https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,14 +29,47 @@ jobs:
           if git fetch --depth 1 origin kino-data; then
             git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
           fi
-      - name: Збір
-        run: node kino/collect.mjs "$RUNNER_TEMP/data"
-      - name: Публікація в гілку kino-data
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP/data"
-          [ -f news.json ] || [ -f trailers.json ] || exit 1
-          rm -rf .git && git init -q -b kino-data
-          git add news.json trailers.json 2>/dev/null || git add -A
+          cat > "$RUNNER_TEMP/publish.sh" <<'EOF'
+          set -e
+          cd "$RUNNER_TEMP/data" && ls *.json > /dev/null
+          rm -rf .git && git init -q -b kino-data && git add -- *.json
           git -c user.name="kino-bot" -c user.email="kino-bot@users.noreply.github.com" commit -qm "Оновлення кіноновин"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" kino-data
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" kino-data
+          EOF
+      - name: Збір новин і трейлерів
+        run: node kino/collect.mjs "$RUNNER_TEMP/data"
+      - name: Прем'єри на рік (раз на добу)
+        if: always()
+        continue-on-error: true
+        run: node kino/premieres.mjs "$RUNNER_TEMP/data" --daily
+      - name: Публікація з готовими перекладами
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: node kino/translate.mjs "$RUNNER_TEMP/data" --cached && bash "$RUNNER_TEMP/publish.sh"
+      - name: Модель перекладу з кешу
+        id: model
+        uses: actions/cache@v4
+        with:
+          path: ~/model
+          key: model-${{ env.LLAMA }}-${{ env.MODEL_URL }}
+      - name: Завантаження моделі
+        if: steps.model.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/model/llama
+          curl -fsSL --retry 3 "https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA/llama-$LLAMA-bin-ubuntu-x64.tar.gz" | tar xz -C ~/model/llama
+          curl -fsSL --retry 3 -o ~/model/model.gguf "$MODEL_URL"
+      - name: Переклад українською
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          B=$(find ~/model/llama -name llama-server | head -1); chmod +x "$B"
+          LD_LIBRARY_PATH=$(dirname "$B") nohup "$B" -m ~/model/model.gguf -c 4096 -np 1 -t 4 --host 127.0.0.1 --port 8080 --jinja > "$RUNNER_TEMP/llama.log" 2>&1 &
+          for i in $(seq 90); do curl -sf http://127.0.0.1:8080/health > /dev/null && break; sleep 2; done
+          # спершу найважливіше і одразу публікуємо, потім решта
+          KINO_MINUTES=8 node kino/translate.mjs "$RUNNER_TEMP/data" && bash "$RUNNER_TEMP/publish.sh"
+          KINO_MINUTES=45 node kino/translate.mjs "$RUNNER_TEMP/data"
+      - name: Публікація перекладів
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/publish.sh"

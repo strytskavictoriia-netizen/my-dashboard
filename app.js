@@ -118,7 +118,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 let S = load();
 const V = {
   view: 'home', mMonth: monthStart(today()), mDay: today(), mTab: 'cal', bMonth: today().slice(0, 7), bAcc: 'all',
-  incTab: 'stocks', learnTab: 'now', mediaTab: 'books', kinoTab: 'over', ideaColl: 'all', wishKind: 'all', ideaQ: '', ideaSort: 'new', diaryOpen: false, pMonth: monthStart(today()), kinoCat: 'top', trReg: 'all',
+  incTab: 'stocks', learnTab: 'now', mediaTab: 'books', kinoTab: 'over', ideaColl: 'all', wishKind: 'all', ideaQ: '', ideaSort: 'new', diaryOpen: false, pMonth: monthStart(today()), kinoCat: 'top', trReg: 'all', pyMonth: '', pyKind: 'all', pyAll: false,
 };
 const find = (c, id) => S[c].find(x => x.id === id);
 const remove = (c, id) => { S[c] = S[c].filter(x => x.id !== id); };
@@ -748,7 +748,7 @@ function vPremieres() {
    КІНОНОВИНИ І ТРЕЙЛЕРИ (збирає kino/collect.mjs за розкладом на GitHub)
    ========================================================= */
 const KINO_URL = 'https://raw.githubusercontent.com/strytskavictoriia-netizen/my-dashboard/kino-data/';
-const KINO = { news: null, trailers: null, err: {}, at: {} };
+const KINO = { news: null, trailers: null, premieres: null, err: {}, at: {} };
 const KINO_CATS = [['top', 'Головне'], ['actors', 'Актори'], ['writers', 'Сценаристи й режисери'], ['industry', 'Індустрія'], ['korea', 'Корея'], ['ua', 'Україна'], ['watch', 'Що дивитися'], ['talk', 'Обговорення']];
 const KINO_REG = [['all', 'Усі'], ['us', 'Голлівуд і світ'], ['kr', 'Корея'], ['ua', 'Україна']];
 const REDDIT = ['movies', 'television', 'KDRAMA', 'TrueFilm', 'boxoffice', 'Letterboxd'];
@@ -764,15 +764,16 @@ async function kinoLoad(k, force) {
     const d = await r.json(); if (!Array.isArray(d.items)) throw new Error('BAD');
     KINO[k] = d;
   } catch (e) { KINO.err[k] = true; }
-  const busy = $('#main iframe'); // не перериваємо трейлер, який зараз грає
-  if (V.view === 'kino' && (V.kinoTab === k || V.kinoTab === 'over') && !busy) render();
+  const busy = $('#main iframe') || (k === 'premieres' && V.kinoTab === 'over' && !KINO.premieres); // не перериваємо трейлер, який зараз грає
+  if (V.view === 'kino' && (V.kinoTab === (k === 'premieres' ? 'prem' : k) || V.kinoTab === 'over') && !busy) render();
 }
 const agoU = t => { const m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `${m} хв тому` : m < 1440 ? `${Math.round(m / 60)} год тому` : `${Math.round(m / 1440)} дн тому`; };
-const kinoWait = k => { if (!KINO[k] && !KINO.err[k]) setTimeout(() => kinoLoad(k), 0); else if (KINO[k]) setTimeout(() => kinoLoad(k), 0); return card('--s-books', k === 'news' ? 'ti-news' : 'ti-movie', k === 'news' ? 'Кіноновини' : 'Трейлери', KINO.err[k] ? empty('Не вдалося завантажити. Перевір інтернет і спробуй ще раз.') + `<button class="btn sm" data-act="kino-reload" data-k="${k}"><i class="ti ti-refresh"></i>Спробувати ще раз</button>` : empty('Завантажую…')); };
+const kinoWait = k => { if (!KINO[k] && !KINO.err[k]) setTimeout(() => kinoLoad(k), 0); else if (KINO[k]) setTimeout(() => kinoLoad(k), 0); return card('--s-books', k === 'news' ? 'ti-news' : k === 'premieres' ? 'ti-calendar-star' : 'ti-movie', { news: 'Кіноновини', trailers: 'Трейлери', premieres: "Прем'єри" }[k], KINO.err[k] ? empty('Не вдалося завантажити. Перевір інтернет і спробуй ще раз.') + `<button class="btn sm" data-act="kino-reload" data-k="${k}"><i class="ti ti-refresh"></i>Спробувати ще раз</button>` : empty('Завантажую…')); };
 const kinoBar = (k, chips) => `<div class="toolbar"><div class="chips">${chips}</div><button class="mini" data-act="kino-reload" data-k="${k}"><i class="ti ti-refresh" style="font-size:12px"></i> оновлено ${agoU(KINO[k].updated)}</button></div>`;
 const inIdeas = u => S.ideas.some(x => (x.note || '').includes(u));
 const ideaBtn = u => { const on = inIdeas(u); return `<button class="mini" data-act="kino-idea" data-u="${esc(u)}" ${on ? 'disabled' : ''}><i class="ti ${on ? 'ti-check' : 'ti-bulb'}" style="font-size:12px"></i> ${on ? 'в ідеях' : 'ідея для відео'}</button>`; };
-const newsRow = x => `<div class="row knews"><div class="rm"><a class="rt" href="${esc(httpUrl(x.u))}" target="_blank" rel="noopener">${esc(x.t)}</a><div class="rs">${esc(x.s)} · ${agoU(x.d)}${x.k ? ` · ${x.k} ${plural(x.k, ['коментар', 'коментарі', 'коментарів'])}` : ''}${(x.also || []).length ? ' · також: ' + x.also.map(a => `<a href="${esc(httpUrl(a.u))}" target="_blank" rel="noopener">${esc(a.s)}</a>`).join(', ') : ''}</div><div class="kacts">${ideaBtn(x.u)}</div></div></div>`;
+const KLANG = { en: 'англійською', ko: 'корейською', es: 'іспанською', de: 'німецькою', fr: 'французькою', it: 'італійською', pl: 'польською', ja: 'японською' };
+const newsRow = x => `<div class="row knews"><div class="rm"><a class="rt" href="${esc(httpUrl(x.u))}" target="_blank" rel="noopener" title="${esc(x.ut ? x.t : '')}">${esc(x.ut || x.t)}</a>${x.ux || (x.l === 'uk' && x.x) ? `<p class="kx">${esc(x.ux || x.x)}</p>` : ''}<div class="rs">${x.l !== 'uk' && !x.ut ? '<b>ще не перекладено</b> · ' : ''}<a href="${esc(httpUrl(x.u))}" target="_blank" rel="noopener">${x.ut ? 'оригінал ' + (KLANG[x.l] || '') + ': ' : ''}${esc(x.s)}</a> · ${agoU(x.d)}${x.k ? ` · ${x.k} ${plural(x.k, ['коментар', 'коментарі', 'коментарів'])}` : ''}${(x.also || []).length ? ' · також: ' + x.also.map(a => `<a href="${esc(httpUrl(a.u))}" target="_blank" rel="noopener">${esc(a.s)}</a>`).join(', ') : ''}</div><div class="kacts">${ideaBtn(x.u)}</div></div></div>`;
 const redditCard = () => card('--s-books', 'ti-brand-reddit', 'Найкраще за добу на Reddit', `<div class="chips">${REDDIT.map(r => `<a class="fchip" href="https://www.reddit.com/r/${r}/top/?t=day" target="_blank" rel="noopener">r/${r}</a>`).join('')}</div>`);
 function vKinoNews() {
   if (!KINO.news) return kinoWait('news');
@@ -783,13 +784,40 @@ function vKinoNews() {
 }
 const trlItem = x => {
   const link = 'https://www.youtube.com/watch?v=' + x.id, on = S.films.some(f => f.link === link);
-  return `<article class="card trl" style="--sec:var(--s-books)"><button class="trl-v" data-act="tr-play" data-id="${x.id}" aria-label="Дивитися трейлер: ${esc(x.name)}"><img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><i class="ti ti-player-play-filled"></i></button><div class="rt">${esc(x.name)}</div><div class="rs">${esc(x.ch)} · ${agoU(x.d)}${/teaser|тизер|티저/i.test(x.t) ? ' · тизер' : ''}</div><div class="kacts"><button class="mini" data-act="tr-want" data-id="${x.id}" ${on ? 'disabled' : ''}><i class="ti ${on ? 'ti-check' : 'ti-bookmark'}" style="font-size:12px"></i> ${on ? 'у списку' : 'хочу подивитись'}</button>${ideaBtn(link)}${linkBtn(link, 'YouTube')}</div></article>`;
+  return `<article class="card trl" style="--sec:var(--s-books)"><button class="trl-v" data-act="tr-play" data-id="${x.id}" aria-label="Дивитися трейлер: ${esc(x.name)}"><img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><i class="ti ti-player-play-filled"></i></button><div class="rt">${esc(x.nu || x.name)}</div>${x.nu ? `<div class="rs">${esc(x.name)}</div>` : ''}<div class="rs">${esc(x.ch)} · ${agoU(x.d)}${/teaser|тизер|티저/i.test(x.t) ? ' · тизер' : ''}</div><div class="kacts"><button class="mini" data-act="tr-want" data-id="${x.id}" ${on ? 'disabled' : ''}><i class="ti ${on ? 'ti-check' : 'ti-bookmark'}" style="font-size:12px"></i> ${on ? 'у списку' : 'хочу подивитись'}</button>${ideaBtn(link)}${linkBtn(link, 'YouTube')}</div></article>`;
 };
 function vTrailers() {
   if (!KINO.trailers) return kinoWait('trailers');
   setTimeout(() => kinoLoad('trailers'), 0);
   const g = V.trReg, list = KINO.trailers.items.filter(x => /^[\w-]{11}$/.test(x.id) && (g === 'all' || x.g === g));
   return kinoBar('trailers', KINO_REG.map(([k, l]) => `<button class="fchip ${g === k ? 'on' : ''}" data-act="tr-reg" data-k="${k}">${l}</button>`).join('')) + `<div class="grid">${list.map(trlItem).join('') || empty('Нових трейлерів поки немає')}</div>`;
+}
+/* Прем'єри на рік уперед */
+const PY_KIND = [['all', 'Усе'], ['film', 'Фільми'], ['series', 'Серіали'], ['anim', 'Мультфільми й аніме'], ['ua', 'В українських кіно']];
+const PY_REG = { us: 'США', kr: 'Корея', jp: 'Японія', ua: 'Україна', eu: 'Європа' };
+const pyTitle = x => (x.uk || x.t) + (x.se && !/season|сезон|\d+(st|nd|rd|th)/i.test(x.uk || x.t) ? `, сезон ${x.se}` : '');
+const pyId = x => x.t + '|' + (x.se || 1);
+const pyHave = x => { const n = norm(pyTitle(x)); return (x.k === 'series' ? S.series : [...S.films, ...S.series]).some(f => norm(f.title) === n); };
+const pyWhere = x => { const online = /netflix|hbo|apple|prime video|hulu|disney\+|paramount\+|peacock|shudder|mubi/i.test(x.p || ''); return x.th && !online ? 'у кіно' + (x.p ? ' · ' + x.p : '') : x.p || (x.k === 'anim' ? 'платформу ще не названо' : ''); };
+const pyRow = (x, short) => {
+  const full = x.d.length === 10, on = pyHave(x), kind = x.k === 'series' ? 'серіал' : x.k === 'anim' ? (x.g === 'jp' ? 'аніме' : 'мультфільм') : 'фільм';
+  const sub = [x.uk && norm(x.uk) !== norm(x.t) ? x.t : x.n && x.n !== x.t ? x.n : '', kind, pyWhere(x), PY_REG[x.g]].filter(Boolean).map(esc).join(' · ');
+  return `<div class="row pyr"><div class="pyd">${full ? `<b>${Number(x.d.slice(8))}</b>${pd(x.d).toLocaleDateString('uk-UA', { month: 'short' })}` : '<b>?</b>дата згодом'}</div><div class="rm"><div class="rt">${esc(pyTitle(x))}</div><div class="rs">${sub}</div>${x.dua ? `<div class="rs pyua"><i class="ti ti-ticket" style="font-size:13px"></i> в Україні з ${fmtL(x.dua)}</div>` : ''}${short ? '' : `<div class="kacts"><button class="mini" data-act="py-want" data-id="${esc(pyId(x))}" ${on ? 'disabled' : ''}><i class="ti ${on ? 'ti-check' : 'ti-bookmark'}" style="font-size:12px"></i> ${on ? 'у списку' : 'хочу подивитись'}</button>${linkBtn(httpUrl(x.u), 'Детальніше')}${linkBtn('https://www.youtube.com/results?search_query=' + encodeURIComponent(x.t + ' trailer'), 'Трейлер')}</div>`}</div></div>`;
+};
+// дата, за якою показуємо: в «українських кіно» це дата українського прокату
+const pyDate = x => V.pyKind === 'ua' ? x.dua : x.d;
+function vYearPrem() {
+  if (!KINO.premieres) return kinoWait('premieres');
+  setTimeout(() => kinoLoad('premieres'), 0);
+  const t = today(), k = V.pyKind, all = KINO.premieres.items.filter(x => (V.pyAll || x.top) && (k === 'all' || (k === 'ua' ? x.dua : x.k === k)) && (pyDate(x).length === 7 ? pyDate(x) >= t.slice(0, 7) : pyDate(x) >= t));
+  const months = [...new Set(all.map(x => pyDate(x).slice(0, 7)))].sort(), m = months.includes(V.pyMonth) ? V.pyMonth : months[0];
+  const list = all.filter(x => pyDate(x).slice(0, 7) === m).map(x => k === 'ua' ? { ...x, d: x.dua } : x).sort((a, b) => a.d.padEnd(10, '-99').localeCompare(b.d.padEnd(10, '-99')));
+  const mName = s => cap(pd(s + '-01').toLocaleDateString('uk-UA', { month: 'long' })) + (s.slice(0, 4) === t.slice(0, 4) ? '' : ' ' + s.slice(0, 4));
+  const mChip = s => months.some(o => o !== s && o.slice(5) === s.slice(5)) ? mName(s) : mName(s).split(' ')[0];
+  return kinoBar('premieres', PY_KIND.map(([v, l]) => `<button class="fchip ${k === v ? 'on' : ''}" data-act="py-kind" data-k="${v}">${l}</button>`).join('')) +
+    `<div class="toolbar"><div class="chips">${months.map(s => `<button class="fchip ${s === m ? 'on' : ''}" data-act="py-month" data-k="${s}">${mChip(s)} <span class="faint">${all.filter(x => pyDate(x).slice(0, 7) === s).length}</span></button>`).join('')}</div>${tabs(V.pyAll ? 'all' : 'top', 'py-all', [['top', 'Головні'], ['all', 'Усі']])}</div>` +
+    (m ? card('--s-books', 'ti-calendar-star', mName(m), list.map(x => pyRow(x)).join('')) : card('--s-books', 'ti-calendar-star', "Прем'єри", empty('За цим фільтром нічого не оголошено'))) +
+    `<p class="faint" style="font-size:12.5px;margin-top:10px">Дати ще можуть змінюватися, список оновлюється щодня. Джерела: Вікіпедія, TVmaze, AniList, Multiplex.</p>`;
 }
 // Огляд: свіжі трейлери, головні новини, обговорення і свій список на одному екрані
 function vKinoOver() {
@@ -801,8 +829,10 @@ function vKinoOver() {
   const trl = tl ? `<div class="sec-h"><h2>Нові трейлери</h2>${more('trailers', 'усі ' + KINO.trailers.items.length)}</div><div class="grid">${tl.map(trlItem).join('') || empty('Нових трейлерів поки немає')}</div>` : kinoWait('trailers');
   const news = KINO.news ? card('--s-books', 'ti-news', 'Головні новини', KINO.news.items.slice(0, 8).map(newsRow).join(''), more('news', 'усі')) : kinoWait('news');
   const talk = KINO.news ? card('--s-books', 'ti-messages', 'Обговорюють', KINO.news.items.filter(x => x.c === 'talk').slice(0, 4).map(newsRow).join('') || empty('Поки тихо')) : '';
+  if (KINO.premieres) setTimeout(() => kinoLoad('premieres'), 0);
+  const pt = today(), soon = KINO.premieres ? card('--s-books', 'ti-calendar-star', "Найближчі прем'єри", KINO.premieres.items.filter(x => x.top && x.d.length === 10 && x.d >= pt).slice(0, 6).map(x => pyRow(x, true)).join('') || empty('Поки порожньо'), more('prem', 'на рік')) : kinoWait('premieres');
   const mine = card('--s-books', 'ti-bookmark', 'Хочу подивитись', want.map(f => `<div class="row"><div class="rm click" data-act="film-edit" data-id="${f.id}"><div class="rt">${esc(f.title)}</div></div>${linkBtn(f.link, 'Трейлер')}</div>`).join('') || empty('Познач трейлер кнопкою «хочу подивитись», і він з\'явиться тут'), more('films', 'усі'));
-  return `<div class="stack kover"><div>${trl}</div><div class="grid g2"><div>${news}</div><div class="stack">${mine}${talk}${redditCard()}</div></div></div>`;
+  return `<div class="stack kover"><div>${trl}</div><div class="grid g2"><div>${news}</div><div class="stack">${soon}${mine}${talk}${redditCard()}</div></div></div>`;
 }
 const btnDone = (el, t) => { if (el) { el.disabled = true; el.innerHTML = `<i class="ti ti-check" style="font-size:12px"></i> ${t}`; } };
 
@@ -812,12 +842,13 @@ const btnDone = (el, t) => { if (el) { el.disabled = true; el.innerHTML = `<i cl
 function seriesProgress(s) { let w = 0, t = 0; (s.seasons || []).forEach(se => { t += se.eps.length; w += se.eps.filter(Boolean).length; }); return [w, t]; }
 function vMedia(kino) {
   const tab = kino ? V.kinoTab : V.mediaTab;
-  const T = kino ? [['over', 'Огляд'], ['news', 'Новини'], ['trailers', 'Трейлери'], ['films', 'Фільми', S.films.length], ['series', 'Серіали', S.series.length]]
+  const T = kino ? [['over', 'Огляд'], ['news', 'Новини'], ['trailers', 'Трейлери'], ['prem', "Прем'єри на рік"], ['films', 'Фільми', S.films.length], ['series', 'Серіали', S.series.length]]
     : [['books', 'Книги', S.books.length], ['watch', 'Подивитись', S.watch.filter(w => !w.watched).length], ['channels', 'YouTube-канали', S.channels.length]];
   let body = '';
   if (tab === 'over') body = vKinoOver();
   else if (tab === 'news') body = vKinoNews();
   else if (tab === 'trailers') body = vTrailers();
+  else if (tab === 'prem') body = vYearPrem();
   else if (tab === 'films') {
     const l = [...S.films].sort((a, b) => a.watched - b.watched || a.title.localeCompare(b.title, 'uk'));
     body = card('--s-books', 'ti-movie', 'Фільми', l.map(f => `<div class="row"><button class="chk" data-act="film-toggle" data-id="${f.id}" aria-label="Переглянуто"><i class="ti ${f.watched ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm click" data-act="film-edit" data-id="${f.id}"><div class="rt ${f.watched ? 'strike' : ''}">${esc(f.title)}</div>${f.about || f.impression ? `<div class="rs">${esc(f.about || '')}${f.impression ? `${f.about ? ' · ' : ''}<i>Враження:</i> ${esc(f.impression.slice(0, 120))}` : ''}</div>` : ''}</div>${linkBtn(f.link, 'Трейлер')}</div>`).join('') || empty('Додай фільми, які хочеш подивитися'), `<button class="mini" data-act="add" data-k="film">+ фільм</button>`);
@@ -1311,9 +1342,21 @@ const ACT = {
   'tr-reg': d => { V.trReg = d.k; render(); },
   'kino-reload': d => { kinoLoad(d.k, true).then(() => toast(KINO.err[d.k] ? 'Не вдалося оновити' : 'Оновлено')); },
   'tr-play': (d, el) => { if (!/^[\w-]{11}$/.test(d.id)) return; const f = document.createElement('iframe'); f.className = 'trl-v'; f.src = `https://www.youtube-nocookie.com/embed/${d.id}?autoplay=1&rel=0`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = 'Трейлер'; document.querySelectorAll('iframe.trl-v').forEach(o => { if (o._btn) o.replaceWith(o._btn); }); f._btn = el; el.replaceWith(f); },
-  'tr-want': (d, el) => { const x = KINO.trailers?.items.find(t => t.id === d.id); if (!x) return; const link = 'https://www.youtube.com/watch?v=' + x.id; if (!S.films.some(f => f.link === link)) { S.films.push({ id: uid(), title: x.name, about: `Трейлер: ${x.ch}`, link, watched: false, impression: '' }); save(); } btnDone(el, 'у списку'); toast('Додано у «Фільми»'); },
+  'tr-want': (d, el) => { const x = KINO.trailers?.items.find(t => t.id === d.id); if (!x) return; const link = 'https://www.youtube.com/watch?v=' + x.id; if (!S.films.some(f => f.link === link)) { S.films.push({ id: uid(), title: x.nu || x.name, about: `Трейлер: ${x.ch}`, link, watched: false, impression: '' }); save(); } btnDone(el, 'у списку'); toast('Додано у «Фільми»'); },
+  'py-kind': d => { V.pyKind = d.k; render(); },
+  'py-month': d => { V.pyMonth = d.k; render(); },
+  'py-all': d => { V.pyAll = d.k === 'all'; render(); },
+  'py-want': (d, el) => {
+    const x = KINO.premieres?.items.find(p => pyId(p) === d.id); if (!x) return;
+    if (!pyHave(x)) {
+      const about = ["Прем'єра " + (x.d.length === 10 ? fmtD(x.d, { day: 'numeric', month: 'long', year: 'numeric' }) : monthLabel(x.d + '-01')), pyWhere(x)].filter(Boolean).join(' · ');
+      if (x.k === 'series') S.series.push({ id: uid(), title: pyTitle(x), about, seasons: [], impression: '' }); else S.films.push({ id: uid(), title: pyTitle(x), about, link: '', watched: false, impression: '' });
+      save();
+    }
+    btnDone(el, 'у списку'); toast(x.k === 'series' ? 'Додано в «Серіали»' : 'Додано у «Фільми»');
+  },
   'kino-idea': (d, el) => {
-    const n = KINO.news?.items.find(x => x.u === d.u), t = KINO.trailers?.items.find(x => 'https://www.youtube.com/watch?v=' + x.id === d.u), title = n ? n.t : t ? 'Трейлер: ' + t.name : ''; if (!title) return;
+    const n = KINO.news?.items.find(x => x.u === d.u), t = KINO.trailers?.items.find(x => 'https://www.youtube.com/watch?v=' + x.id === d.u), title = n ? n.ut || n.t : t ? 'Трейлер: ' + (t.nu || t.name) : ''; if (!title) return;
     if (!inIdeas(d.u)) { S.ideas.push({ id: uid(), title, note: d.u, coll: S.settings.ideaColls.includes('Блог') ? 'Блог' : '', tags: ['кіно'], star: false, created: today() }); save(); }
     btnDone(el, 'в ідеях'); toast('Записано в «Ідеї»');
   },
