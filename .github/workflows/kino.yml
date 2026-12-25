@@ -3,6 +3,9 @@ name: Кіноновини і трейлери
 on:
   schedule:
     - cron: '17 */3 * * *'
+  push:
+    branches: [main]
+    paths: ['kino/**', '.github/workflows/kino.yml']
   workflow_dispatch:
 permissions:
   contents: write
