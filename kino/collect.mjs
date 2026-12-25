@@ -45,7 +45,9 @@ const MIXED = new Set(['Vulture', 'Vanity Fair', 'BBC Entertainment', 'Radio Tim
 // Видання, що пишуть про все: Google шукає «фільм» по всій сторінці, тож без кіно в заголовку новину спершу перевіряє модель (translate.mjs)
 const GENERAL = new Set(['Межа: кіно й серіали', 'ITC: кіно й серіали', 'Детектор медіа: кіно', 'Суспільне Культура', 'НВ: кіно', "Прем'єри й режисери"]);
 const OFF = /(^|[^\p{L}])(гра|гри|гру|ігри|ігор|ігров\p{L}*|книжк\p{L}*|xbox|playstation|steam|games?|gaming|books?|album|camera|lens|nfl|nba|football)(?![\p{L}])/iu;
-const FILM = /\b(films?|movies?|cinema|box office|trailer|teaser|director|actors?|actress|oscars?|emmys?|netflix|hbo|hulu|disney|series|seasons?|k-?dramas?|dramas?|sequel|screenplay|screenwriter|showrunner|cast|streaming)\b|фільм|кіно|серіал|прем.єр|режисер|актор|актрис|сценарист|трейлер|прокат|кіноакадем|оскар|екраніз|дубляж|мультфільм|мультсеріал|аніме|стримінг|netflix|megogo|영화|드라마|배우|감독/i;
+// Точно не про кіно, хоч би що сказала модель
+const NEVER = /винищувач|ракет[иуаою]|\bf-?(16|18|35)\b|бпла|безпілотник|windows 1\d|\bgta\b|(^|[^\p{L}])гра (про|від|за мотивами)(?![\p{L}])|wb games/iu;
+const FILM = /\b(films?|movies?|cinema|box office|trailer|teaser|director|actors?|actress|oscars?|emmys?|netflix|hbo|hulu|disney|series|seasons?|k-?dramas?|dramas?|sequel|screenplay|screenwriter|showrunner|cast|streaming)\b|фільм|кіно|серіал|прем.єр|режисер|актор|актрис|сценарист|трейлер|прокат|стрічк|документальн|\b(review|documentary|premieres?)\b|кіноакадем|оскар|екраніз|дубляж|мультфільм|мультсеріал|аніме|стримінг|netflix|megogo|영화|드라마|배우|감독/i;
 const CAT = [
   ['writers', /\b(screenwriters?|screenwriting|screenplay|showrunners?|writers?.room|wga|directors?|filmmakers?)\b|сценарист|сценарі|режисер|감독|작가/i],
   ['actors', /\b(cast|casts|casting|joins?|stars?|starring|actors?|actress|sag-aftra)\b|актор|актрис|зіграє|배우|캐스팅/i],
@@ -65,7 +67,7 @@ const raw = (await pool(sources, 12, async s => {
     return list.map(x => {
       let t = x.t; if (s.type === 'gn') t = t.replace(/\s[-–—]\s[^-–—]{2,60}$/, '');
       return { ...x, x: s.type === 'rss' ? cut((x.x || '').replace(/(The post .* appeared first on.*|Read more.*|Continue reading.*|\[…\]|\[\.\.\.\])$/i, '').trim(), 260) : '', t: cut(t, 220), s: s.type === 'gn' && x.pub ? x.pub : s.name, src: s };
-    }).filter(x => x.t.length > 14 && /^https?:\/\//.test(x.u) && x.d <= NOW + H && NOW - x.d < NEWS_H * H && !junk.test(x.t) && !russian(x.t) && (!MIXED.has(s.name) || FILM.test(x.t)))
+    }).filter(x => x.t.length > 14 && /^https?:\/\//.test(x.u) && x.d <= NOW + H && NOW - x.d < NEWS_H * H && !junk.test(x.t) && !(NEVER.test(x.t) && !/фільм|серіал|\b(film|movie|series)\b/i.test(x.t)) && !russian(x.t) && (!MIXED.has(s.name) || FILM.test(x.t)))
       .sort((a, b) => b.d - a.d).slice(0, s.core ? 15 : 8);
   } catch (e) { status.push({ name: s.name, ok: false, err: String(e.message || e) }); return []; }
 })).flat();
