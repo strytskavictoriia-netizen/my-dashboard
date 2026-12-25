@@ -79,7 +79,7 @@ const items = clusters.map(c => {
   const o = { t: a.t, u: a.u, s: a.s, d: Math.max(...c.items.map(x => x.d)), c: catOf(a.src, a.t), l: a.src.lang, n: names.length, r: names.length * 3 + (a.src.core ? 2 : 0) + Math.min(4, (a.k || 0) / 10) };
   if (names.length > 1) o.also = c.items.slice(1).filter((x, i, l) => x.s !== a.s && l.findIndex(y => y.s === x.s) === i).slice(0, 4).map(x => ({ s: x.s, u: x.u }));
   if (a.k) o.k = a.k;
-  const x = c.items.map(i => i.x || '').find(v => v.length > 60 && !/^(Link URL|Comments|Votes)/.test(v) && v.slice(0, 40) !== a.t.slice(0, 40)); if (x) o.x = x;
+  const x = [a.x || ''].find(v => v.length > 60 && !/^(Link URL|Comments|Votes)/.test(v) && v.slice(0, 40) !== a.t.slice(0, 40)); if (x) o.x = x;
   return o;
 }).sort((a, b) => b.r - a.r || b.d - a.d);
 const per = {}, news = items.filter(x => (per[x.c] = (per[x.c] || 0) + 1) <= 60).map(({ r, ...x }) => x);
