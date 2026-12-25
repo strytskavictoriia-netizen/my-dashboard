@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const out = path.resolve(process.argv[2] || path.join(import.meta.dirname, '..', 'kino-data'));
 const FILE = path.join(out, 'premieres.json'), old = (() => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { return { items: [], mx: {} }; } })();
-const VER = 2; // збільшити, коли змінюється склад даних: тоді список збереться одразу, не чекаючи доби
+const VER = 3; // збільшити, коли змінюється склад даних: тоді список збереться одразу, не чекаючи доби
 if (process.argv.includes('--daily') && old.v === VER && Date.now() - (old.updated || 0) < 20 * 36e5) { console.log('Прем\'єри свіжі, пропускаю'); process.exit(0); }
 const NOW = new Date(), iso = d => d.toISOString().slice(0, 10), FROM = iso(NOW), TO = iso(new Date(+NOW + 372 * 864e5)), YEARS = [NOW.getUTCFullYear(), NOW.getUTCFullYear() + 1];
 const UA = { 'User-Agent': 'kino-calendar/1.0 (personal film calendar)' };
@@ -23,6 +23,8 @@ async function load(url, opt = {}) {
 }
 const ent = s => String(s || '').replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const strip = h => ent(String(h).replace(/<style[\s\S]*?<\/style>|<sup[\s\S]*?<\/sup>/g, '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+// Опис: цілі речення, приблизно до 300 знаків
+const brief = s => { s = strip(s).replace(/\((Source|Note)[^)]*\)?.*$/i, '').replace(/^Note:.*$/i, '').replace(/[*_]{1,2}/g, '').trim(); if (/^The (first|second|third|fourth|fifth|sixth|final|\d+\w\w)( and final)? (season|part|cour|half)\b[^.]*\.?$/i.test(s)) return ''; const p = s.match(/[^.!?…]+(?:[.!?…]+["”»']?(?=\s|$)|[.!?…]+(?=\S)|$)/g) || []; let o = ''; for (const x of p) { if (o && (o + x).length > 300) break; o += x; } o = o.trim(); return o.length > 360 ? o.slice(0, 340).replace(/\s+\S*$/, '') + '…' : o; };
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/\(.*?\)/g, '').replace(/^(the|a|an) /, '').replace(/\b(ii|iii|iv)\b/g, m => ({ ii: '2', iii: '3', iv: '4' })[m]).replace(/[^\p{L}\p{N}]+/gu, '');
 const MON = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const MONU = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
@@ -97,20 +99,20 @@ const okAll = await Promise.all([
       const net = s.webChannel || s.network, cc = (s.network?.country || s.webChannel?.country)?.code;
       if (s.type === 'Scripted' && e.season > 30) continue; // щоденні мильні опери
       if (cc === 'RU' || cc === 'BY' || s.language === 'Russian' || (e.runtime || s.averageRuntime || 30) < 10 || (s.genres || []).includes('Adult')) continue;
-      add({ t: s.name, d: e.airdate, p: net?.name || '', k: s.type === 'Animation' || (s.genres || []).includes('Anime') ? 'anim' : 'series', g: REG[cc] || (s.language === 'Korean' ? 'kr' : s.language === 'Japanese' ? 'jp' : cc ? 'eu' : s.language === 'English' ? 'us' : /^(German|French|Spanish|Italian|Polish|Swedish|Danish|Norwegian|Dutch|Finnish|Czech|Portuguese|Turkish)$/.test(s.language) ? 'eu' : 'other'), se: e.season > 1 && e.season < 100 ? e.season : undefined, u: s.url, img: s.image?.medium, im: s.externals?.imdb || '' });
+      add({ t: s.name, d: e.airdate, p: net?.name || '', k: s.type === 'Animation' || (s.genres || []).includes('Anime') ? 'anim' : 'series', g: REG[cc] || (s.language === 'Korean' ? 'kr' : s.language === 'Japanese' ? 'jp' : cc ? 'eu' : s.language === 'English' ? 'us' : /^(German|French|Spanish|Italian|Polish|Swedish|Danish|Norwegian|Dutch|Finnish|Czech|Portuguese|Turkish)$/.test(s.language) ? 'eu' : 'other'), se: e.season > 1 && e.season < 100 ? e.season : undefined, u: s.url, img: s.image?.medium, x: brief(s.summary || ''), im: s.externals?.imdb || '' });
     }
   }),
   step('AniList: аніме', async () => {
-    const q = 'query($p:Int,$a:FuzzyDateInt,$b:FuzzyDateInt){Page(page:$p,perPage:50){media(type:ANIME,startDate_greater:$a,startDate_lesser:$b,sort:POPULARITY_DESC,isAdult:false,format_in:[TV,MOVIE,ONA]){title{romaji english}format startDate{year month day}popularity siteUrl coverImage{large}}}}';
+    const q = 'query($p:Int,$a:FuzzyDateInt,$b:FuzzyDateInt){Page(page:$p,perPage:50){media(type:ANIME,startDate_greater:$a,startDate_lesser:$b,sort:POPULARITY_DESC,isAdult:false,format_in:[TV,MOVIE,ONA]){title{romaji english}format startDate{year month day}popularity siteUrl coverImage{large} description(asHtml:false)}}}';
     for (const p of [1, 2, 3]) {
       const j = await (await get('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, variables: { p, a: +FROM.replace(/-/g, '') - 1, b: +TO.replace(/-/g, '') } }) })).json();
-      for (const m of j.data.Page.media) if (m.popularity > 2000 && m.startDate.month) add({ t: m.title.english || m.title.romaji, n: m.title.english ? m.title.romaji : '', d: `${m.startDate.year}-${pad(m.startDate.month)}${m.startDate.day ? '-' + pad(m.startDate.day) : ''}`, p: '', k: 'anim', g: 'jp', pop: m.popularity, u: m.siteUrl, img: m.coverImage?.large, th: m.format === 'MOVIE' ? 1 : undefined });
+      for (const m of j.data.Page.media) if (m.popularity > 2000 && m.startDate.month) add({ t: m.title.english || m.title.romaji, n: m.title.english ? m.title.romaji : '', d: `${m.startDate.year}-${pad(m.startDate.month)}${m.startDate.day ? '-' + pad(m.startDate.day) : ''}`, p: '', k: 'anim', g: 'jp', pop: m.popularity, u: m.siteUrl, img: m.coverImage?.large, x: brief(m.description || ''), th: m.format === 'MOVIE' ? 1 : undefined });
     }
   }),
 ]);
 
 /* ---------- Українські назви з Вікіпедії та Вікіданих ---------- */
-await step('Українські назви', async () => {
+const okUk = await step('Українські назви', async () => {
   const pages = [...new Set(items.map(x => x.w).filter(Boolean))], uk = {}, pic = {};
   for (let i = 0; i < pages.length; i += 50) {
     const j = await (await get('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=langlinks|pageimages&lllang=uk&lllimit=500&piprop=thumbnail&pithumbsize=250&pilicense=any&pilimit=50&titles=' + encodeURIComponent(pages.slice(i, i + 50).join('|')))).json();
@@ -130,44 +132,66 @@ await step('Українські назви', async () => {
 });
 
 /* ---------- Український прокат: афіша Multiplex ---------- */
-const mx = old.mx || {}, ua = [];
+const mx = old.v === VER && old.mx || {}, ua = [];
 await step('Multiplex: прокат в Україні', async () => {
   const h = await (await get('https://multiplex.ua/soon')).text(); let d = '', y = NOW.getUTCFullYear(), last = NOW.getUTCMonth();
   for (const m of h.matchAll(/el_day_date">([^<]+)<|<a title="([^"]+)" href="(\/movie\/(\d+))" class="soon_fm"[\s\S]*?soon_fm_poster" style="background-image: url\(([^)]*)\)/g)) {
     if (m[1]) { const [, dd, mm] = m[1].trim().match(/(\d+)\s+(\S+)/) || []; const i = MONU.indexOf(mm); if (i < 0) { d = ''; continue; } if (i < last) y++; last = i; d = `${y}-${pad(i + 1)}-${pad(dd)}`; } else if (d) ua.push({ id: m[4], uk: ent(m[2]).replace(/- (?=\S)/g, '-').trim(), d, u: 'https://multiplex.ua' + m[3], img: m[5] ? new URL(m[5].replace(/['"]/g, ''), 'https://multiplex.ua').href : '' });
   }
   const need = [...new Set(ua.map(x => x.id))].filter(id => mx[id] === undefined);
-  for (let i = 0; i < need.length; i += 5) await Promise.all(need.slice(i, i + 5).map(async id => { try { const p = await (await get('https://multiplex.ua/movie/' + id)).text(); mx[id] = strip((p.match(/Оригінальна назва[\s\S]{0,60}?<\/[^>]+>\s*<[^>]+>([\s\S]*?)<\//i) || [])[1] || '').replace(/^\(|\)$/g, '').trim(); } catch (e) { } }));
+  for (let i = 0; i < need.length; i += 5) await Promise.all(need.slice(i, i + 5).map(async id => { try { const p = await (await get('https://multiplex.ua/movie/' + id)).text(); mx[id] = { x: brief(ent((p.match(/og:description" content="([^"]*)"/) || [])[1] || '')), o: strip((p.match(/Оригінальна назва[\s\S]{0,60}?<\/[^>]+>\s*<[^>]+>([\s\S]*?)<\//i) || [])[1] || '').replace(/^\(|\)$/g, '').trim() }; } catch (e) { } }));
   for (const x of ua) {
-    const o = mx[x.id] || '', key = [norm(o), norm(x.uk)].filter(Boolean);
+    const o = mx[x.id]?.o || '', d = mx[x.id]?.x || '', ux = /[а-яіїєґ]{3}/i.test(d) && !/[ыэъё]/i.test(d) ? d : '', key = [norm(o), norm(x.uk)].filter(Boolean);
     const hit = items.filter(i => i.th && (key.includes(norm(i.t)) || (i.uk && key.includes(norm(i.uk)))));
-    if (hit.length) hit.forEach(i => { i.uk = x.uk; i.dua = x.d; i.u = x.u; i.img = x.img || i.img; }); else add({ t: o || x.uk, uk: x.uk, d: x.d, dua: x.d, p: '', k: 'film', g: 'other', u: x.u, img: x.img, th: 1 });
+    if (hit.length) hit.forEach(i => { i.uk = x.uk; i.dua = x.d; i.u = x.u; i.img = x.img || i.img; if (ux) i.ux = ux; }); else add({ t: o || x.uk, uk: x.uk, d: x.d, dua: x.d, p: '', k: 'film', g: 'other', u: x.u, img: x.img, ux, th: 1 });
   }
 });
 
 /* ---------- Серіали без постера: шукаємо за точною назвою в TVmaze ---------- */
-const tv = old.tv || {};
-await step('Постери серіалів', async () => {
+const tv = old.v === VER && old.tv || {};
+const okTv = await step('Постери серіалів', async () => {
   const have = new Set(items.filter(x => x.img).map(x => norm(x.t)));
   const need = [...new Map(items.filter(x => !x.img && x.k !== 'film' && !have.has(norm(x.t))).map(x => [norm(x.t), x.t])).entries()];
   for (const [k, t] of need) {
     if (tv[k] && Date.now() - tv[k].s < 7 * 864e5) continue;
     const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(t), { headers: UA, signal: AbortSignal.timeout(20000) }).catch(() => null);
-    if (r?.ok) { const s = await r.json(); tv[k] = norm(s.name) === k && s.status !== 'Ended' ? { u: s.url, img: s.image?.medium, s: Date.now() } : { s: Date.now() }; } else if (r?.status === 404) tv[k] = { s: Date.now() };
+    if (r?.ok) { const s = await r.json(); tv[k] = norm(s.name) === k && s.status !== 'Ended' ? { u: s.url, img: s.image?.medium, x: brief(s.summary || ''), s: Date.now() } : { s: Date.now() }; } else if (r?.status === 404) tv[k] = { s: Date.now() };
     await sleep(550);
   }
-  for (const x of items) if (!x.img && x.k !== 'film') { const o = tv[norm(x.t)]; if (o?.u) { x.img = o.img; x.u = x.u || o.u; } }
+  for (const x of items) if (!x.img && x.k !== 'film') { const o = tv[norm(x.t)]; if (o?.u) { x.img = o.img; x.u = x.u || o.u; x.x = x.x || o.x; } }
+});
+
+/* ---------- Описи з Вікіпедії: розділ про сюжет, а якщо його ще немає, то вступ ---------- */
+const wx = old.v === VER && old.wx || {};
+const okWx = await step('Описи з Вікіпедії', async () => {
+  const have = new Set(items.filter(x => x.x || x.ux).map(x => norm(x.t))), ok = x => x.w && (norm(x.t).startsWith(norm(x.w)) || norm(x.w).startsWith(norm(x.t)));
+  const need = [...new Set(items.filter(x => ok(x) && !have.has(norm(x.t))).map(x => x.w))].filter(w => !(wx[w] && Date.now() - wx[w].s < 7 * 864e5));
+  const t0 = Date.now(); let bad = 0;
+  for (const w of need) if (bad < 3 && Date.now() - t0 < 5 * 6e4) try {
+    const p = (await (await get('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=extracts&explaintext=1&titles=' + encodeURIComponent(w))).json()).query; const t = p.pages?.[0]?.extract || '';
+    if ((p.redirects || []).some(r => r.tofragment)) { wx[w] = { s: Date.now() }; continue; }
+    const plot = (t.match(/\n== *(?:Premise|Synopsis|Plot|Plot summary|Summary) *==\n+([^\n=][^\n]+)/) || [])[1] || '';
+    const intro = (t.split('\n==')[0].match(/[^\n]+/) || [''])[0];
+    wx[w] = { x: brief(plot), w: plot || /may refer to/.test(intro) ? '' : brief(intro), s: Date.now() };
+  } catch (e) { bad++; }
+  for (const x of items) if (ok(x) && wx[x.w]) { x.x = x.x || wx[x.w].x; x.xw = wx[x.w].w; }
+  if (bad) throw new Error(`не всі сторінки, зібрано ${need.filter(w => wx[w]).length} з ${need.length}`);
 });
 
 /* ---------- Зведення повторів ---------- */
 const map = new Map(), score = x => (x.uk ? 4 : 0) + (x.d.length === 10 ? 2 : 0) + (x.p ? 1 : 0);
 for (const x of items.sort((a, b) => score(b) - score(a))) {
   const key = norm(x.t) + '|' + (x.se || 1), o = map.get(key);
-  if (o && Math.abs(Date.parse(o.d.padEnd(10, '-15')) - Date.parse(x.d.padEnd(10, '-15'))) < 100 * 864e5) { for (const f of ['uk', 'p', 'u', 'n', 'dua', 'th', 'w', 'pop', 'img']) if (!o[f] && x[f]) o[f] = x[f]; if (o.g === 'other') o.g = x.g; if (x.k === 'anim') o.k = 'anim'; } else if (!o) map.set(key, { ...x });
+  if (o && Math.abs(Date.parse(o.d.padEnd(10, '-15')) - Date.parse(x.d.padEnd(10, '-15'))) < 100 * 864e5) { for (const f of ['uk', 'p', 'u', 'n', 'dua', 'th', 'w', 'pop', 'img', 'x', 'ux', 'xw']) if (!o[f] && x[f]) o[f] = x[f]; if (o.g === 'other') o.g = x.g; if (x.k === 'anim') o.k = 'anim'; } else if (!o) map.set(key, { ...x });
 }
 // «Головні»: є в українському прокаті, має українську назву, виходить у великої студії чи платформи або дуже очікуване аніме
 const BIG = /netflix|hbo|apple|disney|prime video|hulu|paramount|peacock|marvel|warner|universal|columbia|sony|a24|neon|focus|searchlight|lionsgate|20th|amazon|pixar|dreamworks|lucasfilm|legendary|tving/i;
-const res = [...map.values()].map(({ w, im, pop, ...x }) => { const o = { ...x, top: x.dua || x.uk || pop > 15000 || BIG.test(x.p) ? 1 : '', u: x.u || (w ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(w.replace(/ /g, '_')) : '') }; for (const f in o) if (o[f] === '' || o[f] === undefined) delete o[f]; return o; }).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
-console.log(log.join('\n')); console.log("Усього прем'єр:", res.length, '| головних:', res.filter(x => x.top).length, '| з постером:', res.filter(x => x.img).length, '(головних ' + res.filter(x => x.top && x.img).length + ')', '| з українською назвою:', res.filter(x => x.uk).length);
+// Якесь джерело не відповіло: українську назву, постер і опис беремо з попереднього списку
+if (!okUk || !okTv || !okWx || okAll.includes(false)) {
+  const was = new Map(old.items.map(x => [norm(x.t) + '|' + (x.se || 1), x]));
+  for (const [k, x] of map) { const o = was.get(k); if (o) { for (const f of ['uk', 'img', 'u']) if (!x[f] && o[f]) x[f] = o[f]; if (!x.x && !x.ux && !x.xw) { if (o.x) x.x = o.x; else if (o.ux) x.ux = o.ux; } } }
+}
+const res = [...map.values()].map(({ w, im, pop, xw, ...x }) => { const o = { ...x, x: x.ux ? '' : x.x || xw, top: x.dua || x.uk || pop > 15000 || BIG.test(x.p) ? 1 : '', u: x.u || (w ? 'https://en.wikipedia.org/wiki/' + encodeURIComponent(w.replace(/ /g, '_')) : '') }; for (const f in o) if (o[f] === '' || o[f] === undefined) delete o[f]; return o; }).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t));
+console.log(log.join('\n')); console.log("Усього прем'єр:", res.length, '| головних:', res.filter(x => x.top).length, '| з постером:', res.filter(x => x.img).length, '(головних ' + res.filter(x => x.top && x.img).length + ')', '| з описом:', res.filter(x => x.x || x.ux).length, '(головних ' + res.filter(x => x.top && (x.x || x.ux)).length + ', одразу українською ' + res.filter(x => x.ux).length + ')', '| з українською назвою:', res.filter(x => x.uk).length);
 const failed = okAll.filter(x => !x).length;
-if (res.length > 100 && (failed < 3 || !old.items.length)) { fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify({ v: VER, updated: Date.now(), items: res, mx, tv })); } else { console.log('Замало даних, лишаю попередній файл'); process.exitCode = 1; }
+if (res.length > 100 && (failed < 3 || !old.items.length)) { fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify({ v: VER, updated: Date.now(), items: res, mx, tv, wx })); } else { console.log('Замало даних, лишаю попередній файл'); process.exitCode = 1; }

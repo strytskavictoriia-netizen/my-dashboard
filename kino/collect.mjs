@@ -42,16 +42,19 @@ const parse = {
 
 /* ---------- Відбір і рубрики ---------- */
 const MIXED = new Set(['Vulture', 'Vanity Fair', 'BBC Entertainment', 'Radio Times', 'PlayUA', 'LB.ua Культура', 'Yonhap Entertainment', 'Korea Herald: кіно й дорами', 'Korea JoongAng Daily', 'Soompi', 'Держкіно', 'A.V. Club', 'Den of Geek']);
-const FILM = /\b(films?|movies?|cinema|box office|trailer|teaser|director|actors?|actress|oscars?|emmys?|netflix|hbo|hulu|disney|series|seasons?|k-?dramas?|dramas?|sequel|screenplay|screenwriter|showrunner|cast|streaming)\b|фільм|кіно|серіал|прем.єр|режисер|актор|актрис|сценарист|трейлер|прокат|영화|드라마|배우|감독/i;
+// Видання, що пишуть про все: Google шукає «фільм» по всій сторінці, тож без кіно в заголовку новину спершу перевіряє модель (translate.mjs)
+const GENERAL = new Set(['Межа: кіно й серіали', 'ITC: кіно й серіали', 'Детектор медіа: кіно', 'Суспільне Культура', 'НВ: кіно', "Прем'єри й режисери"]);
+const OFF = /(^|[^\p{L}])(гра|гри|гру|ігри|ігор|ігров\p{L}*|книжк\p{L}*|xbox|playstation|steam|games?|gaming|books?|album|camera|lens|nfl|nba|football)(?![\p{L}])/iu;
+const FILM = /\b(films?|movies?|cinema|box office|trailer|teaser|director|actors?|actress|oscars?|emmys?|netflix|hbo|hulu|disney|series|seasons?|k-?dramas?|dramas?|sequel|screenplay|screenwriter|showrunner|cast|streaming)\b|фільм|кіно|серіал|прем.єр|режисер|актор|актрис|сценарист|трейлер|прокат|кіноакадем|оскар|екраніз|дубляж|мультфільм|мультсеріал|аніме|стримінг|netflix|megogo|영화|드라마|배우|감독/i;
 const CAT = [
   ['writers', /\b(screenwriters?|screenwriting|screenplay|showrunners?|writers?.room|wga|directors?|filmmakers?)\b|сценарист|сценарі|режисер|감독|작가/i],
   ['actors', /\b(cast|casts|casting|joins?|stars?|starring|actors?|actress|sag-aftra)\b|актор|актрис|зіграє|배우|캐스팅/i],
 ];
 const catOf = (s, t) => /^Корея/.test(s.group) ? 'korea' : /^Україна/.test(s.group) ? 'ua' : /^Обговорення/.test(s.group) ? 'talk' : /^Сценаристи/.test(s.group) ? 'writers' : /що дивитися/.test(s.group) && /review|рецензі|best|watch/i.test(t) ? 'watch' : (CAT.find(([, r]) => r.test(t)) || ['industry'])[0];
-const junk = /^(\d{1,2}:\d\d|донат)|monobank|crossword|horoscope|wordle|coupon|promo code|- Picture( - |$)/i;
+const junk = /^(\d{1,2}:\d\d|донат)|monobank|crossword|horoscope|wordle|^sign in\b|^screen international news|photo gallery$|coupon|promo code|- Picture( - |$)/i;
 const russian = t => /[ыэъё]/i.test(t) && !/[іїєґ]/i.test(t);
-const STOP = new Set('the a an of in on to and for with at by from is are as its his her it be after new first will has have who that this how why what trailer official movie film films series season says say star stars about into over out up du de la le el los las en und der die das про для від над під що які який його після новий нова нові фільм серіал фільму серіалу став стала box office collection day domestic weekend best netflix christmas'.split(' '));
-const words = t => [...new Set((t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter(w => !STOP.has(w)))];
+const STOP = new Set('the a an of in on to and for with at by from is are as its his her it be after new first will has have who that this how why what trailer official movie film films series season says say star stars about into over out up du de la le el los las en und der die das про для від над під що які який його після новий нова нові фільм серіал фільму серіалу став стала box office collection day domestic weekend best netflix christmas найкращі найкращий найкраще року рік роки топ головні головне підсумки тижня україні україна year years ranked review top best most'.split(' '));
+const words = t => [...new Set((t.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).filter(w => !STOP.has(w) && !/^\d+$/.test(w)))];
 
 /* ---------- Новини ---------- */
 const status = [];
@@ -79,6 +82,8 @@ const items = clusters.map(c => {
   const o = { t: a.t, u: a.u, s: a.s, d: Math.max(...c.items.map(x => x.d)), c: catOf(a.src, a.t), l: a.src.lang, n: names.length, r: names.length * 3 + (a.src.core ? 2 : 0) + Math.min(4, (a.k || 0) / 10) };
   if (names.length > 1) o.also = c.items.slice(1).filter((x, i, l) => x.s !== a.s && l.findIndex(y => y.s === x.s) === i).slice(0, 4).map(x => ({ s: x.s, u: x.u }));
   if (a.k) o.k = a.k;
+  // q: 1 — модель має перевірити, чи це про кіно; 2 — і до перевірки не показувати
+  if (!FILM.test(a.t) || OFF.test(a.t)) o.q = GENERAL.has(a.src.name) ? 2 : 1;
   const x = [a.x || ''].find(v => v.length > 60 && !/^(Link URL|Comments|Votes)/.test(v) && v.slice(0, 40) !== a.t.slice(0, 40)); if (x) o.x = x;
   return o;
 }).sort((a, b) => b.r - a.r || b.d - a.d);
