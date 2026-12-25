@@ -1,0 +1,962 @@
+[
+  {
+    "name": "Variety",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "індустрія, кастинг, угоди",
+    "core": true,
+    "url": "https://variety.com/feed/",
+    "page": "https://variety.com"
+  },
+  {
+    "name": "The Hollywood Reporter",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "індустрія, інтерв'ю, аналітика",
+    "core": true,
+    "url": "https://www.hollywoodreporter.com/feed/",
+    "page": "https://www.hollywoodreporter.com"
+  },
+  {
+    "name": "Deadline",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "ексклюзиви про кастинг і запуск проєктів",
+    "core": true,
+    "url": "https://deadline.com/feed/",
+    "page": "https://deadline.com"
+  },
+  {
+    "name": "TheWrap",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "бізнес студій і стримінгів",
+    "core": true,
+    "url": "https://www.thewrap.com/feed/",
+    "page": "https://www.thewrap.com"
+  },
+  {
+    "name": "IndieWire",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "авторське кіно, фестивалі, професія",
+    "core": true,
+    "url": "https://www.indiewire.com/feed/",
+    "page": "https://www.indiewire.com"
+  },
+  {
+    "name": "TVLine",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "серіали: продовження, закриття, фінали",
+    "core": true,
+    "url": "https://tvline.com/feed/",
+    "page": "https://tvline.com"
+  },
+  {
+    "name": "World of Reel",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "авторське кіно, чутки, гострі думки",
+    "core": true,
+    "url": "https://www.worldofreel.com/blog?format=rss",
+    "page": "https://www.worldofreel.com"
+  },
+  {
+    "name": "Gold Derby",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "«Оскар», «Еммі», прогнози",
+    "core": false,
+    "url": "https://www.goldderby.com/feed/",
+    "page": "https://www.goldderby.com"
+  },
+  {
+    "name": "Awards Daily",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "rss",
+    "topic": "нагородний сезон",
+    "core": false,
+    "url": "https://www.awardsdaily.com/feed/",
+    "page": "https://www.awardsdaily.com"
+  },
+  {
+    "name": "AP: кіно",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "gn",
+    "topic": "перевірені новини агентства",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Aapnews.com%20movies%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://apnews.com"
+  },
+  {
+    "name": "Касові збори",
+    "group": "США: індустрія, угоди, кастинг",
+    "lang": "en",
+    "type": "gn",
+    "topic": "хто скільки заробив",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=%22box%20office%22%20weekend%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": null
+  },
+  {
+    "name": "RogerEbert.com",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "рецензії",
+    "core": true,
+    "url": "https://www.rogerebert.com/feed",
+    "page": "https://www.rogerebert.com"
+  },
+  {
+    "name": "The Film Stage",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "рецензії, що нового на стримінгах",
+    "core": true,
+    "url": "https://thefilmstage.com/feed/",
+    "page": "https://thefilmstage.com"
+  },
+  {
+    "name": "The Playlist",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "новини й рецензії",
+    "core": false,
+    "url": "https://theplaylist.net/feed/",
+    "page": "https://theplaylist.net"
+  },
+  {
+    "name": "Rotten Tomatoes",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "рейтинги, добірки",
+    "core": true,
+    "url": "https://editorial.rottentomatoes.com/feed/",
+    "page": "https://editorial.rottentomatoes.com"
+  },
+  {
+    "name": "Letterboxd Journal",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "інтерв'ю, смаки глядачів",
+    "core": true,
+    "url": "https://letterboxd.com/journal/rss/",
+    "page": "https://letterboxd.com"
+  },
+  {
+    "name": "What's on Netflix",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "новинки Netflix",
+    "core": false,
+    "url": "https://www.whats-on-netflix.com/feed/",
+    "page": "https://www.whats-on-netflix.com"
+  },
+  {
+    "name": "Vulture",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "есеї, рекапи серіалів (потрібен фільтр)",
+    "core": false,
+    "url": "https://feeds.feedburner.com/nymag/vulture",
+    "page": "https://feeds.feedburner.com"
+  },
+  {
+    "name": "A.V. Club",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "критика, серіали",
+    "core": false,
+    "url": "https://www.avclub.com/rss",
+    "page": "https://www.avclub.com"
+  },
+  {
+    "name": "NYT Movies",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "рецензії (повний текст платний)",
+    "core": false,
+    "url": "https://rss.nytimes.com/services/xml/rss/nyt/Movies.xml",
+    "page": "https://rss.nytimes.com"
+  },
+  {
+    "name": "Vanity Fair",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "портрети зірок (потрібен фільтр)",
+    "core": false,
+    "url": "https://www.vanityfair.com/feed/rss",
+    "page": "https://www.vanityfair.com"
+  },
+  {
+    "name": "/Film",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "аналітика, факти",
+    "core": false,
+    "url": "https://www.slashfilm.com/feed/",
+    "page": "https://www.slashfilm.com"
+  },
+  {
+    "name": "Collider",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "інтерв'ю, добірки",
+    "core": false,
+    "url": "https://collider.com/feed/",
+    "page": "https://collider.com"
+  },
+  {
+    "name": "ScreenRant",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "франшизи, серіали",
+    "core": false,
+    "url": "https://screenrant.com/feed/",
+    "page": "https://screenrant.com"
+  },
+  {
+    "name": "IGN Movies",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "франшизи, трейлери",
+    "core": false,
+    "url": "https://feeds.feedburner.com/ign/movies-articles",
+    "page": "https://feeds.feedburner.com"
+  },
+  {
+    "name": "JoBlo",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "трейлери, жанрове кіно",
+    "core": false,
+    "url": "https://www.joblo.com/feed/",
+    "page": "https://www.joblo.com"
+  },
+  {
+    "name": "Bloody Disgusting",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "хорор",
+    "core": false,
+    "url": "https://bloody-disgusting.com/feed/",
+    "page": "https://bloody-disgusting.com"
+  },
+  {
+    "name": "Cartoon Brew",
+    "group": "США: огляди, що дивитися",
+    "lang": "en",
+    "type": "rss",
+    "topic": "анімація",
+    "core": false,
+    "url": "https://www.cartoonbrew.com/feed",
+    "page": "https://www.cartoonbrew.com"
+  },
+  {
+    "name": "John August",
+    "group": "Сценаристи й режисери",
+    "lang": "en",
+    "type": "rss",
+    "topic": "блог сценариста",
+    "core": true,
+    "url": "https://johnaugust.com/feed",
+    "page": "https://johnaugust.com"
+  },
+  {
+    "name": "Scriptnotes (подкаст)",
+    "group": "Сценаристи й режисери",
+    "lang": "en",
+    "type": "rss",
+    "topic": "сценарна майстерність",
+    "core": true,
+    "url": "https://scriptnotes.libsyn.com/rss",
+    "page": "https://scriptnotes.libsyn.com"
+  },
+  {
+    "name": "Go Into The Story",
+    "group": "Сценаристи й режисери",
+    "lang": "en",
+    "type": "rss",
+    "topic": "інтерв'ю зі сценаристами",
+    "core": true,
+    "url": "https://gointothestory.blcklst.com/feed",
+    "page": "https://gointothestory.blcklst.com"
+  },
+  {
+    "name": "No Film School",
+    "group": "Сценаристи й режисери",
+    "lang": "en",
+    "type": "rss",
+    "topic": "як знімають кіно",
+    "core": false,
+    "url": "https://nofilmschool.com/rss.xml",
+    "page": "https://nofilmschool.com"
+  },
+  {
+    "name": "Filmmaker Magazine",
+    "group": "Сценаристи й режисери",
+    "lang": "en",
+    "type": "rss",
+    "topic": "незалежне кіно, режисери",
+    "core": false,
+    "url": "https://filmmakermagazine.com/feed/",
+    "page": "https://filmmakermagazine.com"
+  },
+  {
+    "name": "Інтерв'ю сценаристів",
+    "group": "Сценаристи й режисери",
+    "lang": "en",
+    "type": "gn",
+    "topic": "з усіх видань",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=screenwriter%20interview%20film%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": null
+  },
+  {
+    "name": "The Guardian: кіно",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "критика, есеї",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Atheguardian.com%2Ffilm%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://theguardian.com/film"
+  },
+  {
+    "name": "Screen Daily",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "світова індустрія, фестивалі",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Ascreendaily.com%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://screendaily.com"
+  },
+  {
+    "name": "Little White Lies",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "рецензії",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Alwlies.com%20when%3A7d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://lwlies.com"
+  },
+  {
+    "name": "Sight and Sound",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "серйозна кінокритика",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Abfi.org.uk%2Fsight-and-sound%20when%3A7d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://bfi.org.uk/sight-and-sound"
+  },
+  {
+    "name": "Empire",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "великі прем'єри",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Aempireonline.com%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://empireonline.com"
+  },
+  {
+    "name": "BBC Entertainment",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "rss",
+    "topic": "культура (потрібен фільтр)",
+    "core": false,
+    "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+    "page": "https://feeds.bbci.co.uk"
+  },
+  {
+    "name": "Radio Times",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "rss",
+    "topic": "британські серіали",
+    "core": false,
+    "url": "https://www.radiotimes.com/feed/",
+    "page": "https://www.radiotimes.com"
+  },
+  {
+    "name": "Den of Geek",
+    "group": "Велика Британія",
+    "lang": "en",
+    "type": "rss",
+    "topic": "серіали, фантастика",
+    "core": false,
+    "url": "https://www.denofgeek.com/feed/",
+    "page": "https://www.denofgeek.com"
+  },
+  {
+    "name": "Cineuropa",
+    "group": "Європа",
+    "lang": "en",
+    "type": "gn",
+    "topic": "європейське кіно",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Acineuropa.org%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://cineuropa.org"
+  },
+  {
+    "name": "MUBI Notebook",
+    "group": "Європа",
+    "lang": "en",
+    "type": "rss",
+    "topic": "авторське кіно",
+    "core": true,
+    "url": "https://mubi.com/notebook/posts.rss",
+    "page": "https://mubi.com"
+  },
+  {
+    "name": "AlloCiné",
+    "group": "Європа",
+    "lang": "fr",
+    "type": "rss",
+    "topic": "Франція",
+    "core": false,
+    "url": "https://www.allocine.fr/rss/news.xml",
+    "page": "https://www.allocine.fr"
+  },
+  {
+    "name": "Filmstarts",
+    "group": "Європа",
+    "lang": "de",
+    "type": "rss",
+    "topic": "Німеччина",
+    "core": false,
+    "url": "https://www.filmstarts.de/rss/nachrichten.xml",
+    "page": "https://www.filmstarts.de"
+  },
+  {
+    "name": "Fotogramas",
+    "group": "Європа",
+    "lang": "es",
+    "type": "rss",
+    "topic": "Іспанія",
+    "core": false,
+    "url": "https://www.fotogramas.es/rss/all.xml/",
+    "page": "https://www.fotogramas.es"
+  },
+  {
+    "name": "Espinof",
+    "group": "Європа",
+    "lang": "es",
+    "type": "rss",
+    "topic": "Іспанія",
+    "core": false,
+    "url": "https://www.espinof.com/index.xml",
+    "page": "https://www.espinof.com"
+  },
+  {
+    "name": "BadTaste",
+    "group": "Європа",
+    "lang": "it",
+    "type": "rss",
+    "topic": "Італія",
+    "core": false,
+    "url": "https://www.badtaste.it/feed/",
+    "page": "https://www.badtaste.it"
+  },
+  {
+    "name": "Filmweb",
+    "group": "Європа",
+    "lang": "pl",
+    "type": "rss",
+    "topic": "Польща",
+    "core": false,
+    "url": "https://www.filmweb.pl/feed/news/latest",
+    "page": "https://www.filmweb.pl"
+  },
+  {
+    "name": "Soompi",
+    "group": "Корея",
+    "lang": "en",
+    "type": "rss",
+    "topic": "дорами, актори, кастинг",
+    "core": true,
+    "url": "https://www.soompi.com/feed",
+    "page": "https://www.soompi.com"
+  },
+  {
+    "name": "MyDramaList",
+    "group": "Корея",
+    "lang": "en",
+    "type": "rss",
+    "topic": "анонси й кастинг дорам",
+    "core": true,
+    "url": "https://mydramalist.com/rss",
+    "page": "https://mydramalist.com"
+  },
+  {
+    "name": "Dramabeans",
+    "group": "Корея",
+    "lang": "en",
+    "type": "rss",
+    "topic": "рекапи й обговорення дорам",
+    "core": true,
+    "url": "https://dramabeans.com/feed/",
+    "page": "https://dramabeans.com"
+  },
+  {
+    "name": "Korea Herald: кіно й дорами",
+    "group": "Корея",
+    "lang": "en",
+    "type": "gn",
+    "topic": "індустрія",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Akoreaherald.com%20(film%20OR%20drama%20OR%20actor)%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://koreaherald.com"
+  },
+  {
+    "name": "Korea JoongAng Daily",
+    "group": "Корея",
+    "lang": "en",
+    "type": "gn",
+    "topic": "індустрія, інтерв'ю",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Akoreajoongangdaily.com%20(film%20OR%20drama%20OR%20actor)%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://koreajoongangdaily.com"
+  },
+  {
+    "name": "Korea Times",
+    "group": "Корея",
+    "lang": "en",
+    "type": "gn",
+    "topic": "індустрія",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Akoreatimes.co.kr%20film%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://koreatimes.co.kr"
+  },
+  {
+    "name": "HanCinema",
+    "group": "Корея",
+    "lang": "en",
+    "type": "gn",
+    "topic": "база корейського кіно",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Ahancinema.net%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://hancinema.net"
+  },
+  {
+    "name": "KoBiz (KOFIC)",
+    "group": "Корея",
+    "lang": "en",
+    "type": "gn",
+    "topic": "офіційна кінорада Кореї, виходить рідко",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Akoreanfilm.or.kr%20when%3A30d&hl=en-US&gl=US&ceid=US:en",
+    "page": "https://koreanfilm.or.kr"
+  },
+  {
+    "name": "Cine21",
+    "group": "Корея",
+    "lang": "ko",
+    "type": "gn",
+    "topic": "головний кіножурнал Кореї, корейською",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Acine21.com%20when%3A7d&hl=ko&gl=KR&ceid=KR:ko",
+    "page": "https://cine21.com"
+  },
+  {
+    "name": "Корейські новини про режисерів",
+    "group": "Корея",
+    "lang": "ko",
+    "type": "gn",
+    "topic": "корейською",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=%ED%95%9C%EA%B5%AD%20%EC%98%81%ED%99%94%20%EA%B0%90%EB%8F%85%20when%3A1d&hl=ko&gl=KR&ceid=KR:ko",
+    "page": null
+  },
+  {
+    "name": "Yonhap Entertainment",
+    "group": "Корея",
+    "lang": "ko",
+    "type": "rss",
+    "topic": "агентство, корейською (багато k-pop)",
+    "core": false,
+    "url": "https://www.yna.co.kr/rss/entertainment.xml",
+    "page": "https://www.yna.co.kr"
+  },
+  {
+    "name": "Anime News Network",
+    "group": "Інша Азія",
+    "lang": "en",
+    "type": "rss",
+    "topic": "аніме",
+    "core": false,
+    "url": "https://www.animenewsnetwork.com/news/rss.xml",
+    "page": "https://www.animenewsnetwork.com"
+  },
+  {
+    "name": "Японське кіно",
+    "group": "Інша Азія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "Японія",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=japanese%20film%20director%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": null
+  },
+  {
+    "name": "Китайський прокат",
+    "group": "Інша Азія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "Китай",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=china%20box%20office%20film%20when%3A3d&hl=en-US&gl=US&ceid=US:en",
+    "page": null
+  },
+  {
+    "name": "Індійське кіно",
+    "group": "Інша Азія",
+    "lang": "en",
+    "type": "gn",
+    "topic": "Індія",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=indian%20cinema%20director%20film%20when%3A2d&hl=en-US&gl=US&ceid=US:en",
+    "page": null
+  },
+  {
+    "name": "Межа: кіно й серіали",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "gn",
+    "topic": "новини, огляди",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Amezha.ua%20(%D1%84%D1%96%D0%BB%D1%8C%D0%BC%20OR%20%D1%81%D0%B5%D1%80%D1%96%D0%B0%D0%BB)%20when%3A3d&hl=uk&gl=UA&ceid=UA:uk",
+    "page": "https://mezha.ua"
+  },
+  {
+    "name": "ITC: кіно й серіали",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "gn",
+    "topic": "новини, рецензії",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Aitc.ua%20(%D1%84%D1%96%D0%BB%D1%8C%D0%BC%20OR%20%D1%81%D0%B5%D1%80%D1%96%D0%B0%D0%BB)%20when%3A3d&hl=uk&gl=UA&ceid=UA:uk",
+    "page": "https://itc.ua"
+  },
+  {
+    "name": "Детектор медіа: кіно",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "gn",
+    "topic": "українська індустрія",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Adetector.media%20(%D1%84%D1%96%D0%BB%D1%8C%D0%BC%20OR%20%D1%81%D0%B5%D1%80%D1%96%D0%B0%D0%BB)%20when%3A3d&hl=uk&gl=UA&ceid=UA:uk",
+    "page": "https://detector.media"
+  },
+  {
+    "name": "Суспільне Культура",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "gn",
+    "topic": "українське кіно",
+    "core": true,
+    "url": "https://news.google.com/rss/search?q=site%3Asuspilne.media%2Fculture%20%D1%84%D1%96%D0%BB%D1%8C%D0%BC%20when%3A3d&hl=uk&gl=UA&ceid=UA:uk",
+    "page": "https://suspilne.media/culture"
+  },
+  {
+    "name": "НВ: кіно",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "gn",
+    "topic": "рецензії, добірки",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=site%3Anv.ua%20(%D1%84%D1%96%D0%BB%D1%8C%D0%BC%20OR%20%D1%81%D0%B5%D1%80%D1%96%D0%B0%D0%BB)%20when%3A3d&hl=uk&gl=UA&ceid=UA:uk",
+    "page": "https://nv.ua"
+  },
+  {
+    "name": "Прем'єри й режисери",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "gn",
+    "topic": "з усіх українських видань",
+    "core": false,
+    "url": "https://news.google.com/rss/search?q=%D1%84%D1%96%D0%BB%D1%8C%D0%BC%20%D1%80%D0%B5%D0%B6%D0%B8%D1%81%D0%B5%D1%80%20%D0%BF%D1%80%D0%B5%D0%BC'%D1%94%D1%80%D0%B0%20when%3A2d&hl=uk&gl=UA&ceid=UA:uk",
+    "page": null
+  },
+  {
+    "name": "LB.ua Культура",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "rss",
+    "topic": "культура, кінокритика",
+    "core": true,
+    "url": "https://lb.ua/rss/ukr/culture.xml",
+    "page": "https://lb.ua"
+  },
+  {
+    "name": "PlayUA",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "rss",
+    "topic": "фільми, серіали, ігри (потрібен фільтр)",
+    "core": false,
+    "url": "https://playua.net/feed/",
+    "page": "https://playua.net"
+  },
+  {
+    "name": "Держкіно",
+    "group": "Україна: сайти",
+    "lang": "uk",
+    "type": "rss",
+    "topic": "державна підтримка, конкурси",
+    "core": true,
+    "url": "https://usfa.gov.ua/feed",
+    "page": "https://usfa.gov.ua"
+  },
+  {
+    "name": "Клуб любителів кіно",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "новини, прем'єри",
+    "core": true,
+    "url": "https://t.me/s/clubuakino",
+    "page": "https://t.me/clubuakino"
+  },
+  {
+    "name": "Загін Кіноманів",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "виходи й закриття серіалів",
+    "core": true,
+    "url": "https://t.me/s/zagin_kinomaniv",
+    "page": "https://t.me/zagin_kinomaniv"
+  },
+  {
+    "name": "кіно того варте",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "новини, поради",
+    "core": true,
+    "url": "https://t.me/s/kinovarte",
+    "page": "https://t.me/kinovarte"
+  },
+  {
+    "name": "Ящер на ундервуді",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "думки кінокритика",
+    "core": true,
+    "url": "https://t.me/s/lzrd_on_undrwd",
+    "page": "https://t.me/lzrd_on_undrwd"
+  },
+  {
+    "name": "La moustache de Tarkovski",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "кінотексти, есеї",
+    "core": true,
+    "url": "https://t.me/s/kinoklubb",
+    "page": "https://t.me/kinoklubb"
+  },
+  {
+    "name": "Київський тиждень критики",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "фестиваль, критика",
+    "core": false,
+    "url": "https://t.me/s/kyivcriticweek",
+    "page": "https://t.me/kyivcriticweek"
+  },
+  {
+    "name": "Довженко-Центр",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "історія українського кіно",
+    "core": false,
+    "url": "https://t.me/s/dovzhenko_centre",
+    "page": "https://t.me/dovzhenko_centre"
+  },
+  {
+    "name": "Docudays UA",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "документальне кіно",
+    "core": false,
+    "url": "https://t.me/s/docudaysua",
+    "page": "https://t.me/docudaysua"
+  },
+  {
+    "name": "kinotron (Олексій Радинський)",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "погляд режисера",
+    "core": false,
+    "url": "https://t.me/s/kinotron_group",
+    "page": "https://t.me/kinotron_group"
+  },
+  {
+    "name": "Чорний лотос",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "жанрове кіно",
+    "core": false,
+    "url": "https://t.me/s/chorniylotus",
+    "page": "https://t.me/chorniylotus"
+  },
+  {
+    "name": "HORROR BUT MAKE IT SEXY",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "хорор",
+    "core": false,
+    "url": "https://t.me/s/sexy_horror",
+    "page": "https://t.me/sexy_horror"
+  },
+  {
+    "name": "Пара кадрів",
+    "group": "Україна: Telegram",
+    "lang": "uk",
+    "type": "tg",
+    "topic": "короткі відгуки",
+    "core": false,
+    "url": "https://t.me/s/paracadrov",
+    "page": "https://t.me/paracadrov"
+  },
+  {
+    "name": "The Big Picture (подкаст)",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "обговорення фільмів",
+    "core": true,
+    "url": "https://feeds.megaphone.fm/the-big-picture",
+    "page": "https://feeds.megaphone.fm"
+  },
+  {
+    "name": "The Town (подкаст)",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "інсайди Голлівуду",
+    "core": true,
+    "url": "https://feeds.megaphone.fm/the-town-with-matthew-belloni",
+    "page": "https://feeds.megaphone.fm"
+  },
+  {
+    "name": "YouTube: John Campea",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "щоденне обговорення новин",
+    "core": false,
+    "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCYyDbdaja1UDNdFSwUrYVGA",
+    "page": "https://www.youtube.com"
+  },
+  {
+    "name": "YouTube: ScreenCrush",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "розбори",
+    "core": false,
+    "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCgMJGv4cQl8-q71AyFeFmtg",
+    "page": "https://www.youtube.com"
+  },
+  {
+    "name": "YouTube: New Rockstars",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "розбори, теорії",
+    "core": false,
+    "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC7yRILFFJ2QZCykymr8LPwA",
+    "page": "https://www.youtube.com"
+  },
+  {
+    "name": "Tildes: кіно",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "живі обговорення фільмів",
+    "core": true,
+    "url": "https://tildes.net/~movies/topics.rss",
+    "page": "https://tildes.net/~movies"
+  },
+  {
+    "name": "Tildes: серіали",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "rss",
+    "topic": "живі обговорення серіалів",
+    "core": true,
+    "url": "https://tildes.net/~tv/topics.rss",
+    "page": "https://tildes.net/~tv"
+  },
+  {
+    "name": "Lemmy: movies",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "lemmy",
+    "topic": "відкритий аналог r/movies",
+    "core": true,
+    "url": "https://lemmy.world/api/v3/post/list?community_name=movies@piefed.social&sort=TopDay&limit=20",
+    "page": "https://lemmy.world/c/movies@piefed.social"
+  },
+  {
+    "name": "Lemmy: television",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "lemmy",
+    "topic": "відкритий аналог r/television",
+    "core": true,
+    "url": "https://lemmy.world/api/v3/post/list?community_name=television@piefed.social&sort=TopDay&limit=20",
+    "page": "https://lemmy.world/c/television@piefed.social"
+  },
+  {
+    "name": "Bluesky: Letterboxd",
+    "group": "Обговорення й інсайти",
+    "lang": "en",
+    "type": "bsky",
+    "topic": "питання до глядачів, реакції",
+    "core": false,
+    "url": "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor=letterboxd.social&limit=20",
+    "page": "https://bsky.app/profile/letterboxd.social"
+  }
+]

@@ -1,0 +1,269 @@
+{
+  "titleFilter": "trailer|teaser|трейлер|тизер|예고",
+  "channels": [
+    {
+      "name": "Netflix",
+      "group": "Студії та стримінги",
+      "channelId": "UCWOA1ZGywLbqmigxE4Qlvuw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCWOA1ZGywLbqmigxE4Qlvuw"
+    },
+    {
+      "name": "Warner Bros.",
+      "group": "Студії та стримінги",
+      "channelId": "UCjmJDM5pRKbUlVIzDYYWb6g",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCjmJDM5pRKbUlVIzDYYWb6g"
+    },
+    {
+      "name": "Universal Pictures",
+      "group": "Студії та стримінги",
+      "channelId": "UCq0OueAsdxH6b8nyAspwViw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCq0OueAsdxH6b8nyAspwViw"
+    },
+    {
+      "name": "Sony Pictures",
+      "group": "Студії та стримінги",
+      "channelId": "UCz97F7dMxBNOfGYu3rx8aCw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCz97F7dMxBNOfGYu3rx8aCw"
+    },
+    {
+      "name": "Paramount Pictures",
+      "group": "Студії та стримінги",
+      "channelId": "UCF9imwPMSGz4Vq1NiTWCC7g",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCF9imwPMSGz4Vq1NiTWCC7g"
+    },
+    {
+      "name": "A24",
+      "group": "Студії та стримінги",
+      "channelId": "UCuPivVjnfNo4mb3Oog_frZg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuPivVjnfNo4mb3Oog_frZg"
+    },
+    {
+      "name": "NEON",
+      "group": "Студії та стримінги",
+      "channelId": "UCpy5dRhZd-JbZP4NsrnLt1w",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCpy5dRhZd-JbZP4NsrnLt1w"
+    },
+    {
+      "name": "20th Century Studios",
+      "group": "Студії та стримінги",
+      "channelId": "UC2-BeLxzUBSs0uSrmzWhJuQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2-BeLxzUBSs0uSrmzWhJuQ"
+    },
+    {
+      "name": "Disney",
+      "group": "Студії та стримінги",
+      "channelId": "UC_5niPa-d35gg88HaS7RrIw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC_5niPa-d35gg88HaS7RrIw"
+    },
+    {
+      "name": "Disney+",
+      "group": "Студії та стримінги",
+      "channelId": "UCIrgJInjLS2BhlHOMDW7v0g",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIrgJInjLS2BhlHOMDW7v0g"
+    },
+    {
+      "name": "HBO",
+      "group": "Студії та стримінги",
+      "channelId": "UCVTQuK2CaWaTgSsoNkn5AiQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCVTQuK2CaWaTgSsoNkn5AiQ"
+    },
+    {
+      "name": "HBO Max",
+      "group": "Студії та стримінги",
+      "channelId": "UCx-KWLTKlB83hDI6UKECtJQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCx-KWLTKlB83hDI6UKECtJQ"
+    },
+    {
+      "name": "Prime Video",
+      "group": "Студії та стримінги",
+      "channelId": "UCQJWtTnAHhEG5w4uN0udnUQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQJWtTnAHhEG5w4uN0udnUQ"
+    },
+    {
+      "name": "Apple TV",
+      "group": "Студії та стримінги",
+      "channelId": "UC1Myj674wRVXB9I4c6Hm5zA",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC1Myj674wRVXB9I4c6Hm5zA"
+    },
+    {
+      "name": "Hulu",
+      "group": "Студії та стримінги",
+      "channelId": "UCE5mQnNl8Q4H2qcv4ikaXeA",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCE5mQnNl8Q4H2qcv4ikaXeA"
+    },
+    {
+      "name": "Lionsgate",
+      "group": "Студії та стримінги",
+      "channelId": "UCJ6nMHaJPZvsJ-HmUmj1SeA",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCJ6nMHaJPZvsJ-HmUmj1SeA"
+    },
+    {
+      "name": "Focus Features",
+      "group": "Студії та стримінги",
+      "channelId": "UCU4SM3j_9TNWaSu8KdGV50g",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCU4SM3j_9TNWaSu8KdGV50g"
+    },
+    {
+      "name": "Searchlight",
+      "group": "Студії та стримінги",
+      "channelId": "UCor9rW6PgxSQ9vUPWQdnaYQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCor9rW6PgxSQ9vUPWQdnaYQ"
+    },
+    {
+      "name": "MUBI",
+      "group": "Студії та стримінги",
+      "channelId": "UCb6-VM5UQ4Czj_d3m9EPGfg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCb6-VM5UQ4Czj_d3m9EPGfg"
+    },
+    {
+      "name": "Shudder",
+      "group": "Студії та стримінги",
+      "channelId": "UCcCCIrXmIJOYamxWqeJzI2Q",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCcCCIrXmIJOYamxWqeJzI2Q"
+    },
+    {
+      "name": "Paramount+",
+      "group": "Студії та стримінги",
+      "channelId": "UCrRttZIypNTA1Mrfwo745Sg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrRttZIypNTA1Mrfwo745Sg"
+    },
+    {
+      "name": "Marvel",
+      "group": "Студії та стримінги",
+      "channelId": "UCvC4D8onUfXzvjTOM-dBfEA",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvC4D8onUfXzvjTOM-dBfEA"
+    },
+    {
+      "name": "Star Wars",
+      "group": "Студії та стримінги",
+      "channelId": "UCZGYJFUizSax-yElQaFDp5Q",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCZGYJFUizSax-yElQaFDp5Q"
+    },
+    {
+      "name": "DC",
+      "group": "Студії та стримінги",
+      "channelId": "UCiifkYAs_bq1pt_zbNAzYGg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCiifkYAs_bq1pt_zbNAzYGg"
+    },
+    {
+      "name": "Pixar",
+      "group": "Студії та стримінги",
+      "channelId": "UC_IRYSp4auq7hKLvziWVH6w",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC_IRYSp4auq7hKLvziWVH6w"
+    },
+    {
+      "name": "Peacock",
+      "group": "Студії та стримінги",
+      "channelId": "UCPgMAS8woHJ_o_OZdTR7kcQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCPgMAS8woHJ_o_OZdTR7kcQ"
+    },
+    {
+      "name": "AMC+",
+      "group": "Студії та стримінги",
+      "channelId": "UCmxURUIJXKnoC7_i1fPhs7Q",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCmxURUIJXKnoC7_i1fPhs7Q"
+    },
+    {
+      "name": "Kino Lorber",
+      "group": "Студії та стримінги",
+      "channelId": "UCtlPYzQ188v4gHQ5VyikNiw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCtlPYzQ188v4gHQ5VyikNiw"
+    },
+    {
+      "name": "Crunchyroll",
+      "group": "Студії та стримінги",
+      "channelId": "UC6pGDc4bFGD1_36IKv3FnYg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC6pGDc4bFGD1_36IKv3FnYg"
+    },
+    {
+      "name": "Rotten Tomatoes Trailers",
+      "group": "Збірні канали",
+      "channelId": "UCi8e0iOVk1fEOogdfu4YgfA",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCi8e0iOVk1fEOogdfu4YgfA"
+    },
+    {
+      "name": "Rotten Tomatoes TV",
+      "group": "Збірні канали",
+      "channelId": "UCz1GPotHecuLngiLuY739QQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCz1GPotHecuLngiLuY739QQ"
+    },
+    {
+      "name": "Rotten Tomatoes Indie",
+      "group": "Збірні канали",
+      "channelId": "UCLyYEq4ODlw3OD9qhGqwimw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCLyYEq4ODlw3OD9qhGqwimw"
+    },
+    {
+      "name": "IGN Movie Trailers",
+      "group": "Збірні канали",
+      "channelId": "UCWJ5MfdQZ6jXbF5gYuSAf5Q",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCWJ5MfdQZ6jXbF5gYuSAf5Q"
+    },
+    {
+      "name": "Netflix Korea",
+      "group": "Корея",
+      "channelId": "UCiEEF51uRAeZeCo8CJFhGWw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCiEEF51uRAeZeCo8CJFhGWw"
+    },
+    {
+      "name": "Netflix K-Content",
+      "group": "Корея",
+      "channelId": "UCpiCK8c6PBktcxq7Az_t4RQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCpiCK8c6PBktcxq7Az_t4RQ"
+    },
+    {
+      "name": "CJ ENM Movie",
+      "group": "Корея",
+      "channelId": "UCRV0Gb4i99Aj9UiqCE8xlvw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCRV0Gb4i99Aj9UiqCE8xlvw"
+    },
+    {
+      "name": "Showbox",
+      "group": "Корея",
+      "channelId": "UCvvsOdnAQH4fl50DY17eV1A",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCvvsOdnAQH4fl50DY17eV1A"
+    },
+    {
+      "name": "TVING",
+      "group": "Корея",
+      "channelId": "UCNIiH_4ArJNd_cDZApZ7AFg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCNIiH_4ArJNd_cDZApZ7AFg"
+    },
+    {
+      "name": "tvN Drama",
+      "group": "Корея",
+      "channelId": "UC9w-h_ciMmX64TcLRcb1xPg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC9w-h_ciMmX64TcLRcb1xPg"
+    },
+    {
+      "name": "JTBC Drama",
+      "group": "Корея",
+      "channelId": "UCkbJc8jMcTXwhtmN5VMwfXg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCkbJc8jMcTXwhtmN5VMwfXg"
+    },
+    {
+      "name": "Планета Кіно",
+      "group": "Україна",
+      "channelId": "UCrR7GJSvz481CxHQn-yXHJw",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrR7GJSvz481CxHQn-yXHJw"
+    },
+    {
+      "name": "Ukrainian Film Distribution",
+      "group": "Україна",
+      "channelId": "UCxBlFStAySWwbqsAkkjBARQ",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCxBlFStAySWwbqsAkkjBARQ"
+    },
+    {
+      "name": "Netflix Україна",
+      "group": "Україна",
+      "channelId": "UC3sEI2Yr9zWq-q6BhpDQmVA",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC3sEI2Yr9zWq-q6BhpDQmVA"
+    },
+    {
+      "name": "SWEET.TV",
+      "group": "Україна",
+      "channelId": "UCTiipX0_wzyecVqWHuNIJyg",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCTiipX0_wzyecVqWHuNIJyg"
+    }
+  ]
+}
