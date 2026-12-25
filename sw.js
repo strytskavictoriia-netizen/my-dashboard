@@ -1,5 +1,5 @@
 // Офлайн-режим: спершу мережа, якщо її немає — збережена копія.
-const CACHE = 'mydash-v13';
+const CACHE = 'mydash-v14';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -10,6 +10,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if (req.destination === 'image' && !req.url.startsWith(self.location.origin)) return; // чужі постери не зберігаємо
   if (req.method !== 'GET' || req.url.includes('bank.gov.ua') || req.url.includes('/api/') || req.url.includes('/work-files/') || /googleapis.com|google.com|gstatic.com|ytimg.com|youtube/.test(req.url)) return;
   e.respondWith(
     fetch(req).then(res => {
