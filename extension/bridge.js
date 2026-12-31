@@ -1,5 +1,5 @@
 // Місток між сторінкою дешборду і розширенням.
-// Працює тільки на http://localhost:5173 і передає лише команди «прочитати дані».
+// Працює тільки на сторінках дешборду (localhost:5173 і сайт на GitHub Pages) і передає лише команди «прочитати дані».
 const ORIGIN = location.origin;
 window.addEventListener('message', e => {
   if (e.source !== window || !e.data || e.data.__mydash !== 'req') return;

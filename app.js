@@ -439,7 +439,7 @@ const streamPlats = sid => S.platforms.filter(p => p.stream === sid);
 
 /* ---------- Розширення «Мій простір: оновлення даних» ---------- */
 const EXT = { ok: false, pending: {}, seq: 0, version: '' };
-const EXT_NEED = '1.1.0';
+const EXT_NEED = '1.2.0';
 const verLess = (a, b) => { const x = String(a || '0').split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 const extOld = () => EXT.ok && verLess(EXT.version, EXT_NEED);
 const extOldHint = () => `<section class="card" style="--sec:var(--warn)"><div class="ct"><span class="ic"><i class="ti ti-refresh-alert"></i></span><span>Онови розширення</span></div><p class="muted" style="font-size:13.5px">Я покращила розширення (версія ${EXT_NEED}), а в Chrome працює стара (${esc(EXT.version || '?')}). Відкрий <b>chrome://extensions</b>, на картці «Мій простір: оновлення даних» натисни круглу стрілку <b>↻</b>, потім онови цю сторінку (F5).</p></section>`;
@@ -458,9 +458,10 @@ window.addEventListener('message', e => {
   if (e.data.__mydash === 'hello') { EXT.version = e.data.version; if (!EXT.ok) { EXT.ok = true; render(); } }
   if (e.data.__mydash === 'res') { const p = EXT.pending[e.data.id]; if (p) { delete EXT.pending[e.data.id]; p(e.data.resp); } }
 });
-const extHint = () => `<section class="card dashed"><div class="ct"><span class="ic" style="--sec:var(--s-learn)"><i class="ti ti-puzzle"></i></span><span>Автоматичне оновлення вимкнене</span></div>
+const IS_PHONE = /Android|iPhone|iPad/i.test(navigator.userAgent);
+const extHint = () => IS_PHONE ? `<section class="card dashed"><div class="ct"><span class="ic" style="--sec:var(--s-learn)"><i class="ti ti-device-desktop"></i></span><span>Автоматичне оновлення: на комп'ютері</span></div><p class="muted" style="font-size:13.5px">Дані зі стоків, Redbubble і кінотеатрів читає розширення Chrome, а на телефоні розширень немає. Онови їх на комп'ютері, і вони прийдуть сюди через синхронізацію з Google Диском. Тут можна змінити цифри вручну.</p></section>` : `<section class="card dashed"><div class="ct"><span class="ic" style="--sec:var(--s-learn)"><i class="ti ti-puzzle"></i></span><span>Автоматичне оновлення вимкнене</span></div>
   <p class="muted" style="font-size:13.5px">Щоб дані зі стоків, Redbubble і кінотеатрів підтягувались самі, встанови розширення «Мій простір: оновлення даних» (один раз):</p>
-  <ol class="muted" style="font-size:13.5px;margin:8px 0 0 18px;line-height:1.7"><li>Відкрий у Chrome сторінку <b>chrome://extensions</b>.</li><li>Увімкни <b>«Режим розробника»</b> угорі праворуч.</li><li>Натисни <b>«Завантажити розпаковане»</b> і обери папку <b>D:\\My dashboard\\extension</b>.</li><li>Онови цю сторінку (F5).</li></ol></section>`;
+  <ol class="muted" style="font-size:13.5px;margin:8px 0 0 18px;line-height:1.7"><li>Відкрий у Chrome сторінку <b>chrome://extensions</b>.</li><li>Увімкни <b>«Режим розробника»</b> угорі праворуч.</li><li>Натисни <b>«Завантажити розпаковане»</b> і обери папку <b>D:\\My dashboard\\extension</b>.</li><li>Онови цю сторінку (F5).</li></ol><p class="muted" style="font-size:13.5px;margin-top:8px">Якщо розширення вже встановлене: на його картці в <b>chrome://extensions</b> натисни круглу стрілку <b>↻</b> і онови цю сторінку.</p></section>`;
 const errText = (e, name) => ({ LOGIN: `Увійди в ${name} у цьому Chrome і спробуй ще раз.`, TIMEOUT: `${name} довго не відповідає. Спробуй пізніше.`, UNSUPPORTED: 'Для цієї платформи автоматичне оновлення ще не налаштоване.', EXT_RELOADED: 'Розширення оновилось. Онови сторінку (F5).' }[e] || `Не вдалося прочитати ${name}. Спробуй пізніше або онови вручну.`);
 function applyPlatformData(p, d) {
   if (d.currency) p.currency = d.currency;
