@@ -52,6 +52,7 @@ const SECTIONS = [
   { v: 'wishes', l: 'Список бажань', i: 'ti-heart', s: '--s-subs' },
   { v: 'learn', l: 'Навчання', i: 'ti-school', s: '--s-tasks' },
   { v: 'ideas', l: 'Ідеї', i: 'ti-bulb', s: '--s-ideas' },
+  { v: 'tries', l: 'Хочу спробувати', i: 'ti-sparkles', s: '--s-ideas' },
   { v: 'diary', l: 'Щоденник', i: 'ti-notebook', s: '--s-subs' },
   { v: 'blog', l: 'Блог', i: 'ti-writing', s: '--s-books' },
   { v: 'premieres', l: "Прем'єри місяця", i: 'ti-ticket', s: '--s-money' },
@@ -98,7 +99,7 @@ function blank() {
     platforms: [P('stocks', 'Adobe Stock'), P('stocks', 'Dreamstime'), P('stocks', 'Magnific'), P('stocks', 'Shutterstock'), P('pod', 'Redbubble')],
     withdrawals: [], sales: [], sideIdeas: [], materials: [], resources: [],
     courses: [], wishlist: [], ideas: [], diary: [], premieres: [],
-    films: [], series: [], books: [], watch: [], channels: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
+    films: [], series: [], books: [], watch: [], channels: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], tries: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
   };
 }
 // Посилання на твої акаунти й кінотеатри (додаються, якщо поле ще порожнє)
@@ -207,6 +208,7 @@ function tileSub(v) {
   if (v === 'income') return `${S.streams.length} ${plural(S.streams.length, ['напрям', 'напрями', 'напрямів'])}`;
   if (v === 'learn') { const c = S.courses.filter(c => !c.done && c.deadline >= t).sort((a, b) => a.deadline.localeCompare(b.deadline))[0]; return c ? `Дедлайн ${fmtL(c.deadline)}` : `${S.courses.filter(c => !c.done).length} курсів`; }
   if (v === 'shop') { const n = S.shop.filter(x => !x.done).length; return n ? `Купити: ${n}` : 'Список порожній'; }
+  if (v === 'tries') { const a = S.tries.filter(x => x.status !== 'done').length, dn = S.tries.filter(x => x.status === 'doing').length; return a ? `${a} ${plural(a, ['справа', 'справи', 'справ'])}${dn ? `, роблю ${dn}` : ''}` : 'Що хочу зробити'; }
   if (v === 'wishes') { const n = S.wishes.filter(x => !x.done).length; return `${n} ${plural(n, ['бажання', 'бажання', 'бажань'])}`; }
   if (v === 'work') return `${S.workSecs.length} ${plural(S.workSecs.length, ['розділ', 'розділи', 'розділів'])} · ${S.work.length} ${plural(S.work.length, ['запис', 'записи', 'записів'])}`;
   if (v === 'ideas') return `${S.ideas.length} ${plural(S.ideas.length, ['ідея', 'ідеї', 'ідей'])}`;
@@ -705,6 +707,66 @@ function workFilesUI(m, files, added, label = 'Скріншоти, зображ�
   m.addEventListener('paste', e => { const fl = [...(e.clipboardData?.files || [])]; if (fl.length) { e.preventDefault(); add(fl); } });
   draw();
 }
+/* ---------- Хочу спробувати ---------- */
+const TRY_ST = { plan: 'Ще не почала', doing: 'Роблю', done: 'Зроблено' };
+const tryProg = x => { const s = x.steps || []; return [s.filter(z => z.done).length, s.length]; };
+function tryRow(x) {
+  const [d, n] = tryProg(x), notes = (x.log || []).length;
+  const meta = [x.kind === 'long' ? 'довга справа' : '', x.status === 'doing' ? 'роблю' : '', n ? `${d} з ${n} ${plural(n, ['кроку', 'кроків', 'кроків'])}` : '', notes ? `${notes} ${plural(notes, ['нотатка', 'нотатки', 'нотаток'])}` : '', x.status === 'done' && x.doneOn ? `зроблено ${fmtD(x.doneOn)}` : ''].filter(Boolean).join(' · ');
+  return `<div class="row"><button class="chk" data-act="try-toggle" data-id="${x.id}" aria-label="Зроблено"><i class="ti ${x.status === 'done' ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm click" data-act="try-open" data-id="${x.id}"><div class="rt ${x.status === 'done' ? 'strike' : ''}">${esc(x.title)}</div>${meta ? `<div class="rs">${meta}</div>` : ''}${n && x.status !== 'done' ? `<div style="margin-top:6px">${bar(d / n * 100)}</div>` : ''}</div><button class="icon" data-act="try-open" data-id="${x.id}" aria-label="Відкрити"><i class="ti ti-chevron-right"></i></button></div>`;
+}
+function vTries() {
+  const open = V.tryOpen && find('tries', V.tryOpen);
+  if (open) return tryDetail(open);
+  V.tryOpen = '';
+  const f = V.tryTab || 'active', cnt = k => S.tries.filter(x => k === 'active' ? x.status !== 'done' : x.status === k).length;
+  const T = [['active', 'Активні', cnt('active')], ['doing', 'Роблю', cnt('doing')], ['plan', 'Ще не почала', cnt('plan')], ['done', 'Зроблено', cnt('done')]];
+  const l = S.tries.filter(x => f === 'active' ? x.status !== 'done' : x.status === f)
+    .sort((a, b) => (a.status === 'doing' ? 0 : 1) - (b.status === 'doing' ? 0 : 1) || (b.doneOn || b.created || '').localeCompare(a.doneOn || a.created || ''));
+  return head('Хочу спробувати', 'Те, що хочеться зробити: від разового до довгого, як вивчення історії модного дому', addBtn('tryItem', 'Додати'))
+    + `<div class="toolbar">${tabs(f, 'try-tab', T)}</div>`
+    + card('--s-ideas', 'ti-sparkles', 'Список', `<form class="quick" data-form="quick-try"><input type="text" name="t" placeholder="Що хочу спробувати…" autocomplete="off"><button class="icon" aria-label="Додати"><i class="ti ti-plus"></i></button></form>`
+      + (l.map(tryRow).join('') || empty(f === 'done' ? 'Тут з\'являться справи, які ти вже зробила' : 'Додай, що хочеш спробувати: «Вести щоденник прочитаних книг», «Вивчити історію модного дому»…')));
+}
+function tryDetail(x) {
+  const [d, n] = tryProg(x);
+  const st = Object.entries(TRY_ST).map(([k, l]) => `<button class="${x.status === k ? 'on' : ''}" data-act="try-status" data-id="${x.id}" data-k="${k}">${l}</button>`).join('');
+  const steps = (x.steps || []).map((s, i) => `<div class="row"><button class="chk" data-act="try-step" data-id="${x.id}" data-i="${i}" aria-label="Крок виконано"><i class="ti ${s.done ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm"><div class="rt ${s.done ? 'strike' : ''}">${esc(s.t)}</div></div><button class="icon" data-act="try-step-del" data-id="${x.id}" data-i="${i}" aria-label="Прибрати крок"><i class="ti ti-x"></i></button></div>`).join('');
+  const log = [...(x.log || [])].sort((a, b) => b.at.localeCompare(a.at)).map(e => `<div class="tlog"><div class="kv"><span>${fmtD(e.at.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}</span><button class="icon" data-act="try-note-edit" data-id="${x.id}" data-n="${e.id}" aria-label="Змінити нотатку"><i class="ti ti-pencil"></i></button></div><p>${linkify(e.text)}</p></div>`).join('');
+  return head(esc(x.title), x.kind === 'long' ? 'Довга справа' : 'Разова справа',
+    `<button class="btn" data-act="try-back"><i class="ti ti-arrow-left"></i><span>До списку</span></button><button class="btn" data-act="try-send" data-id="${x.id}"><i class="ti ti-send"></i><span>Відправити в…</span></button><button class="btn" data-act="try-edit" data-id="${x.id}"><i class="ti ti-pencil"></i><span>Змінити</span></button>`)
+    + `<div class="toolbar"><div class="seg tabs">${st}</div></div><div class="stack">
+    ${x.about ? card('--s-ideas', 'ti-target', 'Задум', `<p style="font-size:14px;line-height:1.6">${linkify(x.about)}</p>`) : ''}
+    ${card('--s-tasks', 'ti-list-check', 'Кроки', (n ? `${bar(d / n * 100)}<p class="faint" style="font-size:12.5px;margin:6px 0 4px">${d} з ${n}</p>` : '') + steps
+      + `<form class="quick" data-form="try-step-add" data-id="${x.id}"><input type="text" name="t" placeholder="Новий крок, напр. «Подивитися документалку»" autocomplete="off"><button class="icon" aria-label="Додати крок"><i class="ti ti-plus"></i></button></form>`)}
+    ${card('--s-books', 'ti-notes', 'Нотатки', `<form class="tnote" data-form="try-note-add" data-id="${x.id}"><label class="fld"><span>Нова нотатка</span><textarea name="t" placeholder="Що дізналась, що сподобалось, посилання…" style="min-height:80px"></textarea></label><button class="btn sm primary"><i class="ti ti-plus"></i>Додати нотатку</button></form>`
+      + (log || empty('Записуй сюди, що вже подивилась чи дізналась. Кожна нотатка зберігається з датою.')))}
+    </div>`;
+}
+// Текст справи для відправлення в блог, ідеї тощо
+function tryText(x) {
+  const parts = [];
+  if (x.about) parts.push(x.about);
+  if ((x.steps || []).length) parts.push('Кроки:\n' + x.steps.map(s => `${s.done ? '✓' : '•'} ${s.t}`).join('\n'));
+  if ((x.log || []).length) parts.push('Нотатки:\n' + [...x.log].sort((a, b) => a.at.localeCompare(b.at)).map(e => `${fmtD(e.at.slice(0, 10), { day: 'numeric', month: 'long' })}: ${e.text}`).join('\n\n'));
+  return parts.join('\n\n');
+}
+function trySend(x) {
+  const sh = $('#sheet'), items = [['blog', 'Блог', 'ti-writing', '--s-books'], ['work', 'Робочі моменти', 'ti-briefcase', '--s-money'], ['idea', 'Ідеї', 'ti-bulb', '--s-ideas'], ['task', 'Справа на дату', 'ti-checkbox', '--s-tasks']];
+  sh.innerHTML = `<div class="sh"><div class="mhead"><h2>Відправити «${esc(x.title)}» в…</h2><button class="icon" data-act="close-sheet" aria-label="Закрити"><i class="ti ti-x"></i></button></div><p class="muted" style="font-size:13px;margin-bottom:10px">Відкриється форма з текстом цієї справи (задум, кроки, нотатки). Можна підправити перед збереженням.</p><div class="sgrid">${items.map(([k, l, i, s]) => `<button class="sbtn" style="--sec:var(${s})" data-act="try-send-to" data-k="${k}" data-id="${x.id}"><i class="ti ${i}"></i>${l}</button>`).join('')}</div></div>`;
+  sh.showModal();
+}
+function trySendTo(x, k) {
+  $('#sheet').close();
+  const text = tryText(x);
+  if (k === 'blog' || k === 'work') {
+    const c = NB[k];
+    if (!S[c.secs].length) S[c.secs].push({ id: uid(), name: k === 'blog' ? 'Чернетки' : 'Різне' });
+    FORMS.work({ title: x.title, text, sec: S[c.secs][0].id }, k);
+  } else if (k === 'idea') FORMS.idea({ title: x.title, note: text });
+  else FORMS.task({ title: x.title });
+}
+
 function vIdeas() {
   const colls = S.settings.ideaColls, cnt = c => S.ideas.filter(x => x.coll === c).length;
   const side = [['all', 'Усі', S.ideas.length], ['star', '★ Улюблені', S.ideas.filter(x => x.star).length], ...colls.map(c => [c, c, cnt(c)]), ['none', 'Без колекції', S.ideas.filter(x => !x.coll).length]];
@@ -1152,6 +1214,27 @@ const FORMS = {
     values: x, save: v => upsert('courses', x, v), del: delFn('courses', x),
   }),
   wish: (x = {}) => openForm({ title: x.id ? 'Хочу пройти' : 'Додати до «Хочу пройти»', fields: [{ k: 'title', l: 'Що це', req: 1 }, { k: 'link', l: 'Посилання' }, { k: 'note', l: 'Чому цікаво', t: 'textarea' }], values: x, save: v => upsert('wishlist', x, v), del: delFn('wishlist', x) }),
+  tryItem: (x = {}) => openForm({
+    title: x.id ? 'Змінити' : 'Хочу спробувати', wide: true,
+    fields: [{ k: 'title', l: 'Що хочу спробувати', req: 1, ph: 'Вивчити історію модного дому' },
+      { t: 'row', f: [{ k: 'kind', l: 'Тип', t: 'select', o: [['once', 'Разова: зробила і все'], ['long', 'Довга: триває якийсь час']] }, { k: 'status', l: 'Стан', t: 'select', o: Object.entries(TRY_ST) }] },
+      { k: 'about', l: 'Задум (за бажанням)', t: 'textarea', h: 100, ph: 'Навіщо, з чого почати, що хочу в результаті…' },
+      { k: 'stepsText', l: x.id ? 'Додати кроки (кожен з нового рядка)' : 'Кроки (кожен з нового рядка, за бажанням)', t: 'textarea', h: 80, ph: 'Прочитати біографію засновника\nПодивитися документалку' }],
+    values: { kind: 'once', status: 'plan', ...x, stepsText: '' },
+    save: v => {
+      const add = v.stepsText.split('\n').map(t => t.trim()).filter(Boolean).map(t => ({ id: uid(), t, done: false })); delete v.stepsText;
+      if (v.status === 'done' && x.status !== 'done') v.doneOn = today();
+      if (add.length && v.kind === 'once' && !x.id) v.kind = 'long';
+      const it = upsert('tries', x, v, { steps: [], log: [], created: today() }); it.steps = [...(it.steps || []), ...add];
+    },
+    del: x.id ? () => { remove('tries', x.id); V.tryOpen = ''; } : null,
+  }),
+  tryNote: (x, e = {}) => openForm({
+    title: e.id ? 'Нотатка' : 'Нова нотатка', wide: true,
+    fields: [{ k: 'text', l: 'Нотатка', t: 'textarea', h: 180, req: 1 }], values: e,
+    save: v => { if (e.id) Object.assign(e, v); else x.log.push({ id: uid(), at: new Date().toISOString(), ...v }); },
+    del: e.id ? () => { x.log = x.log.filter(z => z.id !== e.id); } : null,
+  }),
   idea: (x = {}) => openForm({
     title: x.id ? 'Ідея' : 'Нова ідея', wide: true,
     fields: [{ k: 'title', l: 'Ідея', req: 1 }, { k: 'note', l: 'Подробиці', t: 'textarea', h: 140 },
@@ -1194,7 +1277,7 @@ const FORMS = {
   }),
 };
 const ADD = {
-  task: d => FORMS.task(d.d ? { date: d.d } : {}), wishes: () => FORMS.wishes(),  bond: () => FORMS.bond(), event: d => FORMS.event(d.d ? { date: d.d } : {}), bday: d => FORMS.bday(d.d ? { md: d.d.slice(5), year: Number(d.d.slice(0, 4)) } : {}), sub: () => FORMS.sub(),
+  task: d => FORMS.task(d.d ? { date: d.d } : {}), wishes: () => FORMS.wishes(), tryItem: () => FORMS.tryItem(),  bond: () => FORMS.bond(), event: d => FORMS.event(d.d ? { date: d.d } : {}), bday: d => FORMS.bday(d.d ? { md: d.d.slice(5), year: Number(d.d.slice(0, 4)) } : {}), sub: () => FORMS.sub(),
   expense: () => FORMS.tx({}, 'expense'), income: () => FORMS.tx({}, 'income'), transfer: () => FORMS.transfer(), account: () => FORMS.account(),
   stream: () => FORMS.stream(), platform: d => FORMS.platform({ stream: d.s || V.incTab }), withdrawal: d => FORMS.withdrawal({ platform: d.p }),
   sale: d => FORMS.sale({ platform: d.p, stream: d.s || (d.p ? find('platforms', d.p)?.stream : V.incTab) }), material: d => FORMS.material({ stream: d.s || V.incTab }), resource: () => FORMS.resource(),
@@ -1218,7 +1301,7 @@ function openSheet(kind) {
    ДІЇ
    ========================================================= */
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2800); }
-function go(v) { if (location.hash !== '#' + v) location.hash = v; else render(); }
+function go(v) { if (v === 'tries') V.tryOpen = ''; if (location.hash !== '#' + v) location.hash = v; else render(); }
 function applyTheme() { document.documentElement.dataset.theme = S.settings.theme; const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = THEME_COLOR[S.settings.theme] || '#111215'; }
 const editors = { 'task-edit': 'tasks:task', 'event-edit': 'events:event', 'bday-edit': 'birthdays:bday', 'sub-edit': 'subs:sub', 'tx-edit': 'tx:tx', 'acc-edit': 'accounts:account', 'stream-edit': 'streams:stream', 'plat-edit': 'platforms:platform', 'w-edit': 'withdrawals:withdrawal', 'sale-edit': 'sales:sale', 'sidea-edit': 'sideIdeas:sidea', 'mat-edit': 'materials:material', 'res-edit': 'resources:resource', 'course-edit': 'courses:course', 'wish-edit': 'wishlist:wish', 'idea-edit': 'ideas:idea', 'diary-edit': 'diary:diary', 'premiere-edit': 'premieres:premiere', 'film-edit': 'films:film', 'wishes-edit': 'wishes:wishes', 'shop-edit': 'shop:shop', 'shopcat-edit': 'shopCats:shopcat', 'bond-edit': 'bonds:bond', 'watch-edit': 'watch:watchItem', 'yt-edit': 'channels:ytChannel', 'book-edit': 'books:book', 'series-edit': 'series:series' };
 const ACT = {
@@ -1309,6 +1392,17 @@ const ACT = {
   'course-done': d => { find('courses', d.id).done = true; save(); render(); toast('Курс у пройдених'); },
   'wish-start': d => { const w = find('wishlist', d.id); FORMS.course({ title: w.title, link: w.link, note: w.note }); MODAL.save = (orig => v => { orig(v); remove('wishlist', w.id); })(MODAL.save); },
   'idea-coll': d => { V.ideaColl = d.k; render(); },
+  'try-open': d => { V.tryOpen = d.id; render(); window.scrollTo(0, 0); },
+  'try-back': () => { V.tryOpen = ''; render(); window.scrollTo(0, 0); },
+  'try-tab': d => { V.tryTab = d.k; render(); },
+  'try-toggle': d => { const x = find('tries', d.id); if (x.status === 'done') x.status = (x.log || []).length || tryProg(x)[0] ? 'doing' : 'plan'; else { x.status = 'done'; x.doneOn = today(); } save(); render(); },
+  'try-status': d => { const x = find('tries', d.id); if (d.k === 'done' && x.status !== 'done') x.doneOn = today(); x.status = d.k; save(); render(); },
+  'try-step': d => { const x = find('tries', d.id), st = x.steps[+d.i]; st.done = !st.done; if (st.done && x.status === 'plan') x.status = 'doing'; save(); render(); },
+  'try-step-del': d => { const x = find('tries', d.id); x.steps.splice(+d.i, 1); save(); render(); },
+  'try-edit': d => FORMS.tryItem(find('tries', d.id)),
+  'try-note-edit': d => { const x = find('tries', d.id); FORMS.tryNote(x, x.log.find(e => e.id === d.n)); },
+  'try-send': d => trySend(find('tries', d.id)),
+  'try-send-to': d => trySendTo(find('tries', d.id), d.k),
   nbsec: d => { nbState(d.nb).sec = d.k; render(); },
   'nb-add': d => FORMS.work({}, d.nb),
   'nb-edit': d => { const x = find(NB[d.nb].items, d.id); if (x) FORMS.work(x, d.nb); },
@@ -1380,6 +1474,9 @@ const ACT = {
 Object.entries(editors).forEach(([act, spec]) => { const [coll, form] = spec.split(':'); if (!ACT[act]) ACT[act] = d => { const x = find(coll, d.id); if (x) FORMS[form](x); }; });
 
 const SUBMIT = {
+  'quick-try': f => { const t = f.elements.t.value.trim(); if (!t) return; S.tries.push({ id: uid(), title: t, kind: 'once', status: V.tryTab === 'doing' ? 'doing' : 'plan', about: '', steps: [], log: [], created: today() }); save(); render(); $('form[data-form="quick-try"] input')?.focus(); },
+  'try-step-add': f => { const t = f.elements.t.value.trim(), x = find('tries', f.dataset.id); if (!t || !x) return; x.steps.push({ id: uid(), t, done: false }); if (x.kind === 'once') x.kind = 'long'; save(); render(); $('form[data-form="try-step-add"] input')?.focus(); },
+  'try-note-add': f => { const t = f.elements.t.value.trim(), x = find('tries', f.dataset.id); if (!t || !x) return; x.log.push({ id: uid(), at: new Date().toISOString(), text: t }); if (x.status === 'plan') x.status = 'doing'; save(); render(); },
   'shop-add': f => {
     const t = f.elements.t.value.trim(); if (!t) return;
     const cat = f.dataset.cat; S.shop.push({ id: uid(), cat, ...splitQty(t), done: false, created: new Date().toISOString() }); save(); render();
@@ -1402,7 +1499,7 @@ function navHTML() {
     SECTIONS.map(n => `<button class="nav-i ${a === n.v ? 'on' : ''}" style="--sec:var(${n.s})" data-act="go" data-v="${n.v}"><i class="ti ${n.i}"></i>${n.l}</button>`).join('') +
     `<div class="nav-sep"></div><button class="nav-i ${a === 'settings' ? 'on' : ''}" data-act="go" data-v="settings"><i class="ti ti-settings"></i>Налаштування</button>`;
 }
-const VIEWS = { home: vHome, month: vMonth, budget: vBudget, income: vIncome, learn: vLearn, ideas: vIdeas, work: vWork, wishes: vWishes, shop: vShop, diary: vDiary, blog: vBlog, premieres: vPremieres, media: () => vMedia(false), kino: () => vMedia(true), settings: vSettings };
+const VIEWS = { home: vHome, month: vMonth, budget: vBudget, income: vIncome, learn: vLearn, ideas: vIdeas, work: vWork, wishes: vWishes, shop: vShop, tries: vTries, diary: vDiary, blog: vBlog, premieres: vPremieres, media: () => vMedia(false), kino: () => vMedia(true), settings: vSettings };
 function render() {
   const v = V.view;
   $('#main').innerHTML = (VIEWS[v] || vHome)();
@@ -1483,7 +1580,7 @@ document.addEventListener('change', e => {
   rd.readAsText(e.target.files[0]);
 });
 ['modal', 'sheet'].forEach(id => $('#' + id).addEventListener('click', e => { if (e.target.id === id) e.target.close(); }));
-window.addEventListener('hashchange', () => { const nv = location.hash.slice(1) || 'home'; if (V.view === 'diary' && nv !== 'diary') V.diaryOpen = false; V.view = nv; render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const nv = location.hash.slice(1) || 'home'; if (V.view === 'diary' && nv !== 'diary') V.diaryOpen = false; if (nv !== 'tries') V.tryOpen = ''; V.view = nv; render(); window.scrollTo(0, 0); });
 window.addEventListener('focus', () => { if (V._day !== today()) { V._day = today(); render(); } });
 
 
@@ -1576,7 +1673,7 @@ function merge3(B, L, R) {
   }
   return out;
 }
-const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'channels', 'sales', 'withdrawals'];
+const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'channels', 'tries', 'sales', 'withdrawals'];
 const pristine = s => USER_COLLS.every(k => !(s[k] || []).length);
 
 async function syncNow(interactive = false) {

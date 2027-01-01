@@ -526,3 +526,10 @@ a.fchip { text-decoration: none; }
 a.rt { color: inherit; text-decoration: none; }
 a.rt:hover { text-decoration: underline; }
 @media (max-width: 600px) { .pyp { width: 72px; } .pyd { width: 44px; } }
+
+/* Хочу спробувати */
+.tnote { display: grid; gap: 8px; justify-items: start; margin-bottom: 12px; }
+.tnote .fld { width: 100%; }
+.tlog { padding: 10px 0; border-top: 1px solid var(--line); }
+.tlog .kv { align-items: center; }
+.tlog p { font-size: 14px; line-height: 1.6; margin-top: 4px; overflow-wrap: anywhere; }
