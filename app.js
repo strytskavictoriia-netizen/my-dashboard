@@ -788,24 +788,25 @@ function vMyTube() {
   const acts = `<button class="btn" data-act="add" data-k="myChan"><i class="ti ti-plus"></i><span>Канал</span></button>${chs.length ? addBtn('vid', 'Відео') : ''}`;
   const H = head('Мій YouTube', 'Мої канали, контент-план і що вже зроблено', acts);
   if (!chs.length) return H + card('--s-money', 'ti-brand-youtube', 'Канали', empty('Спершу додай канали, які ведеш. Потім до кожного можна складати контент-план: відео, дати виходу, кроки (сценарій, озвучка, монтаж…) і відмічати, що вже зроблено.') + `<button class="btn primary" data-act="add" data-k="myChan"><i class="ti ti-plus"></i><span>Додати канал</span></button>`);
-  const inCh = S.vids.filter(x => ch === 'all' || x.ch === ch);
+  const shown = ch === 'all' ? chs : [find('myChans', ch)];
+  const inView = S.vids.filter(x => shown.some(c => c.id === x.ch));
   const chTabs = chs.length > 1 ? tabs(ch, 'yt-ch', [['all', 'Усі канали'], ...chs.map(c => [c.id, esc(c.title), S.vids.filter(x => x.ch === c.id && x.status !== 'done').length || undefined])]) : '';
-  const T = [['plan', 'У плані', inCh.filter(x => x.status !== 'done').length], ['done', 'Вийшло', inCh.filter(x => x.status === 'done').length], ['all', 'Усі', inCh.length]];
-  let l = inCh.filter(x => f === 'all' || (f === 'done' ? x.status === 'done' : x.status !== 'done'));
-  l = f === 'done' ? l.sort((a, b) => (b.date || b.doneOn || '').localeCompare(a.date || a.doneOn || '')) : l.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.created || '').localeCompare(b.created || ''));
-  // групи за місяцем виходу
-  const groups = []; l.forEach(x => { const k = x.date ? x.date.slice(0, 7) : ''; let g = groups.find(z => z.k === k); if (!g) groups.push(g = { k, l: [] }); g.l.push(x); });
+  const T = [['plan', 'У плані', inView.filter(x => x.status !== 'done').length], ['done', 'Вийшло', inView.filter(x => x.status === 'done').length], ['all', 'Усі', inView.length]];
   const mName = k => k ? fmtD(k + '-01', { month: 'long', year: 'numeric' }).replace(/ р\.$/, '') : 'Без дати';
-  const list = groups.map(g => (groups.length > 1 || g.k ? `<p class="faint" style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px">${mName(g.k)}</p>` : '') + g.l.map(x => vidRow(x, ch === 'all' && chs.length > 1)).join('')).join('');
-  const qCh = ch === 'all' ? chs[0] : find('myChans', ch);
-  const quick = f !== 'done' ? `<form class="quick" data-form="quick-vid" data-ch="${qCh.id}"><input type="text" name="t" placeholder="Нове відео${ch === 'all' && chs.length > 1 ? ` для «${esc(qCh.title)}»` : ''}…" autocomplete="off"><button class="icon" aria-label="Додати відео"><i class="ti ti-plus"></i></button></form>` : '';
-  const chCard = c => { const v = S.vids.filter(x => x.ch === c.id), p = v.filter(x => x.status !== 'done'), nx = p.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date))[0];
-    const sub = [c.topic ? esc(c.topic) : '', `${p.length} у плані`, `${v.length - p.length} вийшло`, nx ? `наступне: «${esc(nx.title)}» ${fmtD(nx.date)}` : ''].filter(Boolean).join(' · ');
-    return `<div class="row"><div class="rm click" data-act="yt-ch" data-k="${c.id}"><div class="rt">${esc(c.title)}</div><div class="rs">${sub}</div></div>${linkBtn(c.link, 'Канал')}<button class="icon" data-act="mych-edit" data-id="${c.id}" aria-label="Змінити канал"><i class="ti ti-pencil"></i></button></div>`; };
-  const chInfo = ch === 'all' ? (chs.length > 1 ? card('--s-money', 'ti-brand-youtube', 'Мої канали', chs.map(chCard).join('')) : '') : card('--s-money', 'ti-brand-youtube', 'Канал', chCard(find('myChans', ch)) + (find('myChans', ch).note ? `<p style="font-size:13.5px;line-height:1.55;margin-top:8px">${linkify(find('myChans', ch).note)}</p>` : ''));
-  return H + (chTabs ? `<div class="toolbar">${chTabs}</div>` : '') + `<div class="stack">` + chInfo
-    + card('--s-tasks', 'ti-calendar-event', 'Контент-план', `<div style="margin-bottom:6px">${tabs(f, 'vid-tab', T)}</div>` + quick
-      + (list || empty(f === 'done' ? 'Тут з\'являться відео, які вже вийшли' : 'Додай відео в план: назву можна вписати швидко, а дату виходу й кроки задати, відкривши відео.'))) + `</div>`;
+  const block = c => {
+    const v = S.vids.filter(x => x.ch === c.id), p = v.filter(x => x.status !== 'done'), nx = p.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date))[0];
+    let l = v.filter(x => f === 'all' || (f === 'done' ? x.status === 'done' : x.status !== 'done'));
+    l = f === 'done' ? l.sort((a, b) => (b.date || b.doneOn || '').localeCompare(a.date || a.doneOn || '')) : l.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.created || '').localeCompare(b.created || ''));
+    const groups = []; l.forEach(x => { const k = x.date ? x.date.slice(0, 7) : ''; let g = groups.find(z => z.k === k); if (!g) groups.push(g = { k, l: [] }); g.l.push(x); });
+    const list = groups.map(g => (groups.length > 1 || g.k ? `<p class="faint" style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px">${mName(g.k)}</p>` : '') + g.l.map(x => vidRow(x, false)).join('')).join('');
+    const sub = [c.topic ? esc(c.topic) : '', `${p.length} у плані`, `${v.length - p.length} вийшло`, nx ? `наступне: ${fmtD(nx.date)}` : ''].filter(Boolean).join(' · ');
+    const extra = `${linkBtn(c.link, 'Канал')}<button class="icon" data-act="mych-edit" data-id="${c.id}" aria-label="Змінити канал"><i class="ti ti-pencil"></i></button>`;
+    const quick = f !== 'done' ? `<form class="quick" data-form="quick-vid" data-ch="${c.id}"><input type="text" name="t" placeholder="Нове відео для «${esc(c.title)}»…" autocomplete="off"><button class="icon" aria-label="Додати відео"><i class="ti ti-plus"></i></button></form>` : '';
+    return card('--s-money', 'ti-brand-youtube', esc(c.title), `<p class="faint" style="font-size:12.5px;margin:-2px 0 8px">${sub}</p>`
+      + (ch !== 'all' && c.note ? `<p style="font-size:13.5px;line-height:1.55;margin-bottom:8px">${linkify(c.note)}</p>` : '')
+      + quick + (list || empty(f === 'done' ? 'Тут з\'являться відео, які вже вийшли' : 'Контент-план порожній. Впиши назву відео вище, а дату й кроки задаси, відкривши його.')), extra);
+  };
+  return H + `<div class="toolbar">${chTabs}${tabs(f, 'vid-tab', T)}</div><div class="stack">${shown.map(block).join('')}</div>`;
 }
 function vidDetail(x) {
   const [d, n] = tryProg(x), c = chanOf(x);
