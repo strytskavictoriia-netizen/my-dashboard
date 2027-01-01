@@ -53,6 +53,7 @@ const SECTIONS = [
   { v: 'learn', l: 'Навчання', i: 'ti-school', s: '--s-tasks' },
   { v: 'ideas', l: 'Ідеї', i: 'ti-bulb', s: '--s-ideas' },
   { v: 'tries', l: 'Хочу спробувати', i: 'ti-sparkles', s: '--s-ideas' },
+  { v: 'mytube', l: 'Мій YouTube', i: 'ti-brand-youtube', s: '--s-money' },
   { v: 'diary', l: 'Щоденник', i: 'ti-notebook', s: '--s-subs' },
   { v: 'blog', l: 'Блог', i: 'ti-writing', s: '--s-books' },
   { v: 'premieres', l: "Прем'єри місяця", i: 'ti-ticket', s: '--s-money' },
@@ -99,7 +100,7 @@ function blank() {
     platforms: [P('stocks', 'Adobe Stock'), P('stocks', 'Dreamstime'), P('stocks', 'Magnific'), P('stocks', 'Shutterstock'), P('pod', 'Redbubble')],
     withdrawals: [], sales: [], sideIdeas: [], materials: [], resources: [],
     courses: [], wishlist: [], ideas: [], diary: [], premieres: [],
-    films: [], series: [], books: [], watch: [], channels: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], tries: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
+    films: [], series: [], books: [], watch: [], channels: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], tries: [], myChans: [], vids: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
   };
 }
 // Посилання на твої акаунти й кінотеатри (додаються, якщо поле ще порожнє)
@@ -209,6 +210,7 @@ function tileSub(v) {
   if (v === 'learn') { const c = S.courses.filter(c => !c.done && c.deadline >= t).sort((a, b) => a.deadline.localeCompare(b.deadline))[0]; return c ? `Дедлайн ${fmtL(c.deadline)}` : `${S.courses.filter(c => !c.done).length} курсів`; }
   if (v === 'shop') { const n = S.shop.filter(x => !x.done).length; return n ? `Купити: ${n}` : 'Список порожній'; }
   if (v === 'tries') { const a = S.tries.filter(x => x.status !== 'done').length, dn = S.tries.filter(x => x.status === 'doing').length; return a ? `${a} ${plural(a, ['справа', 'справи', 'справ'])}${dn ? `, роблю ${dn}` : ''}` : 'Що хочу зробити'; }
+  if (v === 'mytube') { const n = S.vids.filter(x => x.status !== 'done').length, nx = S.vids.filter(x => x.status !== 'done' && x.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0]; return !S.myChans.length ? 'Канали й контент-план' : nx ? `Наступне: ${fmtD(nx.date)}` : `${n} ${plural(n, ['відео', 'відео', 'відео'])} у плані`; }
   if (v === 'wishes') { const n = S.wishes.filter(x => !x.done).length; return `${n} ${plural(n, ['бажання', 'бажання', 'бажань'])}`; }
   if (v === 'work') return `${S.workSecs.length} ${plural(S.workSecs.length, ['розділ', 'розділи', 'розділів'])} · ${S.work.length} ${plural(S.work.length, ['запис', 'записи', 'записів'])}`;
   if (v === 'ideas') return `${S.ideas.length} ${plural(S.ideas.length, ['ідея', 'ідеї', 'ідей'])}`;
@@ -766,6 +768,64 @@ function trySendTo(x, k) {
   } else if (k === 'idea') FORMS.idea({ title: x.title, note: text });
   else FORMS.task({ title: x.title });
 }
+/* ---------- Мій YouTube ---------- */
+const VID_ST = { idea: 'Ідея', work: 'В роботі', done: 'Вийшло' };
+const VID_STEPS = 'Сценарій\nОзвучка\nМонтаж\nОбкладинка\nНазва, опис, теги\nПублікація';
+const chanOf = x => find('myChans', x.ch);
+const chanSteps = c => String((c && c.steps) || VID_STEPS).split('\n').map(t => t.trim()).filter(Boolean);
+function vidRow(x, showCh) {
+  const [d, n] = tryProg(x), c = chanOf(x), late = x.status !== 'done' && x.date && x.date < today();
+  const meta = [showCh && c ? esc(c.title) : '', x.date ? `<span style="${late ? 'color:var(--s-danger)' : ''}">${x.status === 'done' ? 'вийшло' : 'вихід'} ${fmtD(x.date)}</span>` : '', x.status === 'work' ? 'в роботі' : '', n && x.status !== 'done' ? `${d} з ${n} ${plural(n, ['кроку', 'кроків', 'кроків'])}` : ''].filter(Boolean).join(' · ');
+  return `<div class="row"><button class="chk" data-act="vid-toggle" data-id="${x.id}" aria-label="Вийшло"><i class="ti ${x.status === 'done' ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm click" data-act="vid-open" data-id="${x.id}"><div class="rt ${x.status === 'done' ? 'strike' : ''}">${esc(x.title)}</div>${meta ? `<div class="rs">${meta}</div>` : ''}${n && x.status === 'work' ? `<div style="margin-top:6px">${bar(d / n * 100)}</div>` : ''}</div>${x.status === 'done' ? linkBtn(x.link, 'Відео') : ''}<button class="icon" data-act="vid-open" data-id="${x.id}" aria-label="Відкрити"><i class="ti ti-chevron-right"></i></button></div>`;
+}
+function vMyTube() {
+  const open = V.vidOpen && find('vids', V.vidOpen);
+  if (open) return vidDetail(open);
+  V.vidOpen = '';
+  const chs = S.myChans;
+  if (V.ytCh && V.ytCh !== 'all' && !find('myChans', V.ytCh)) V.ytCh = 'all';
+  const ch = chs.length === 1 ? chs[0].id : (V.ytCh || 'all'), f = V.vidTab || 'plan';
+  const acts = `<button class="btn" data-act="add" data-k="myChan"><i class="ti ti-plus"></i><span>Канал</span></button>${chs.length ? addBtn('vid', 'Відео') : ''}`;
+  const H = head('Мій YouTube', 'Мої канали, контент-план і що вже зроблено', acts);
+  if (!chs.length) return H + card('--s-money', 'ti-brand-youtube', 'Канали', empty('Спершу додай канали, які ведеш. Потім до кожного можна складати контент-план: відео, дати виходу, кроки (сценарій, озвучка, монтаж…) і відмічати, що вже зроблено.') + `<button class="btn primary" data-act="add" data-k="myChan"><i class="ti ti-plus"></i><span>Додати канал</span></button>`);
+  const inCh = S.vids.filter(x => ch === 'all' || x.ch === ch);
+  const chTabs = chs.length > 1 ? tabs(ch, 'yt-ch', [['all', 'Усі канали'], ...chs.map(c => [c.id, esc(c.title), S.vids.filter(x => x.ch === c.id && x.status !== 'done').length || undefined])]) : '';
+  const T = [['plan', 'У плані', inCh.filter(x => x.status !== 'done').length], ['done', 'Вийшло', inCh.filter(x => x.status === 'done').length], ['all', 'Усі', inCh.length]];
+  let l = inCh.filter(x => f === 'all' || (f === 'done' ? x.status === 'done' : x.status !== 'done'));
+  l = f === 'done' ? l.sort((a, b) => (b.date || b.doneOn || '').localeCompare(a.date || a.doneOn || '')) : l.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.created || '').localeCompare(b.created || ''));
+  // групи за місяцем виходу
+  const groups = []; l.forEach(x => { const k = x.date ? x.date.slice(0, 7) : ''; let g = groups.find(z => z.k === k); if (!g) groups.push(g = { k, l: [] }); g.l.push(x); });
+  const mName = k => k ? fmtD(k + '-01', { month: 'long', year: 'numeric' }).replace(/ р\.$/, '') : 'Без дати';
+  const list = groups.map(g => (groups.length > 1 || g.k ? `<p class="faint" style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px">${mName(g.k)}</p>` : '') + g.l.map(x => vidRow(x, ch === 'all' && chs.length > 1)).join('')).join('');
+  const qCh = ch === 'all' ? chs[0] : find('myChans', ch);
+  const quick = f !== 'done' ? `<form class="quick" data-form="quick-vid" data-ch="${qCh.id}"><input type="text" name="t" placeholder="Нове відео${ch === 'all' && chs.length > 1 ? ` для «${esc(qCh.title)}»` : ''}…" autocomplete="off"><button class="icon" aria-label="Додати відео"><i class="ti ti-plus"></i></button></form>` : '';
+  const chCard = c => { const v = S.vids.filter(x => x.ch === c.id), p = v.filter(x => x.status !== 'done'), nx = p.filter(x => x.date).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const sub = [c.topic ? esc(c.topic) : '', `${p.length} у плані`, `${v.length - p.length} вийшло`, nx ? `наступне: «${esc(nx.title)}» ${fmtD(nx.date)}` : ''].filter(Boolean).join(' · ');
+    return `<div class="row"><div class="rm click" data-act="yt-ch" data-k="${c.id}"><div class="rt">${esc(c.title)}</div><div class="rs">${sub}</div></div>${linkBtn(c.link, 'Канал')}<button class="icon" data-act="mych-edit" data-id="${c.id}" aria-label="Змінити канал"><i class="ti ti-pencil"></i></button></div>`; };
+  const chInfo = ch === 'all' ? (chs.length > 1 ? card('--s-money', 'ti-brand-youtube', 'Мої канали', chs.map(chCard).join('')) : '') : card('--s-money', 'ti-brand-youtube', 'Канал', chCard(find('myChans', ch)) + (find('myChans', ch).note ? `<p style="font-size:13.5px;line-height:1.55;margin-top:8px">${linkify(find('myChans', ch).note)}</p>` : ''));
+  return H + (chTabs ? `<div class="toolbar">${chTabs}</div>` : '') + `<div class="stack">` + chInfo
+    + card('--s-tasks', 'ti-calendar-event', 'Контент-план', `<div style="margin-bottom:6px">${tabs(f, 'vid-tab', T)}</div>` + quick
+      + (list || empty(f === 'done' ? 'Тут з\'являться відео, які вже вийшли' : 'Додай відео в план: назву можна вписати швидко, а дату виходу й кроки задати, відкривши відео.'))) + `</div>`;
+}
+function vidDetail(x) {
+  const [d, n] = tryProg(x), c = chanOf(x);
+  const st = Object.entries(VID_ST).map(([k, l]) => `<button class="${x.status === k ? 'on' : ''}" data-act="vid-status" data-id="${x.id}" data-k="${k}">${l}</button>`).join('');
+  const steps = (x.steps || []).map((s, i) => `<div class="row"><button class="chk" data-act="vid-step" data-id="${x.id}" data-i="${i}" aria-label="Крок виконано"><i class="ti ${s.done ? 'ti-square-check' : 'ti-square'}"></i></button><div class="rm"><div class="rt ${s.done ? 'strike' : ''}">${esc(s.t)}</div></div><button class="icon" data-act="vid-step-del" data-id="${x.id}" data-i="${i}" aria-label="Прибрати крок"><i class="ti ti-x"></i></button></div>`).join('');
+  const log = [...(x.log || [])].sort((a, b) => b.at.localeCompare(a.at)).map(e => `<div class="tlog"><div class="kv"><span>${fmtD(e.at.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' })}</span><button class="icon" data-act="vid-note-edit" data-id="${x.id}" data-n="${e.id}" aria-label="Змінити нотатку"><i class="ti ti-pencil"></i></button></div><p>${linkify(e.text)}</p></div>`).join('');
+  const sub = [c ? esc(c.title) : '', x.date ? `${x.status === 'done' ? 'вийшло' : 'вихід'} ${fmtD(x.date, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'дату виходу ще не задано'].filter(Boolean).join(' · ');
+  return head(esc(x.title), sub,
+    `<button class="btn" data-act="vid-back"><i class="ti ti-arrow-left"></i><span>До плану</span></button>${x.link ? `<a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i><span>Відео</span></a>` : ''}<button class="btn" data-act="vid-edit" data-id="${x.id}"><i class="ti ti-pencil"></i><span>Змінити</span></button>`)
+    + `<div class="toolbar"><div class="seg tabs">${st}</div></div><div class="stack">
+    ${x.about ? card('--s-ideas', 'ti-bulb', 'Про що відео', `<p style="font-size:14px;line-height:1.6">${linkify(x.about)}</p>`) : ''}
+    ${card('--s-tasks', 'ti-list-check', 'Що зробити', (n ? `${bar(d / n * 100)}<p class="faint" style="font-size:12.5px;margin:6px 0 4px">${d} з ${n}</p>` : '') + steps
+      + `<form class="quick" data-form="vid-step-add" data-id="${x.id}"><input type="text" name="t" placeholder="Ще крок, напр. «Знайти музику»" autocomplete="off"><button class="icon" aria-label="Додати крок"><i class="ti ti-plus"></i></button></form>`)}
+    ${card('--s-books', 'ti-notes', 'Нотатки', `<form class="tnote" data-form="vid-note-add" data-id="${x.id}"><label class="fld"><span>Нова нотатка</span><textarea name="t" placeholder="Ідеї для сценарію, джерела, посилання…" style="min-height:80px"></textarea></label><button class="btn sm primary"><i class="ti ti-plus"></i>Додати нотатку</button></form>`
+      + (log || empty('Сюди можна записувати ідеї, джерела й думки до цього відео. Кожна нотатка зберігається з датою.')))}
+    </div>`;
+}
+function newVid(ch, v = {}) {
+  return { id: uid(), ch, title: '', date: '', status: 'idea', about: '', link: '', steps: chanSteps(find('myChans', ch)).map(t => ({ id: uid(), t, done: false })), log: [], created: today(), ...v };
+}
 
 function vIdeas() {
   const colls = S.settings.ideaColls, cnt = c => S.ideas.filter(x => x.coll === c).length;
@@ -1229,6 +1289,28 @@ const FORMS = {
     },
     del: x.id ? () => { remove('tries', x.id); V.tryOpen = ''; } : null,
   }),
+  myChan: (x = {}) => openForm({
+    title: x.id ? 'Мій канал' : 'Новий канал', wide: true,
+    fields: [{ k: 'title', l: 'Назва каналу', req: 1 }, { k: 'link', l: 'Посилання', ph: 'https://youtube.com/@…' }, { k: 'topic', l: 'Тема', ph: 'Мода, космос, Японія…' },
+      { k: 'steps', l: 'Кроки для кожного нового відео (кожен з нового рядка)', t: 'textarea', h: 130 },
+      { k: 'note', l: 'Нотатки про канал (за бажанням)', t: 'textarea', h: 80, ph: 'Графік виходу, стиль, ідеї…' }],
+    values: { steps: VID_STEPS, ...x },
+    save: v => { upsert('myChans', x, v); },
+    del: x.id ? () => { S.vids = S.vids.filter(z => z.ch !== x.id); remove('myChans', x.id); V.ytCh = 'all'; } : null,
+  }),
+  vid: (x = {}) => openForm({
+    title: x.id ? 'Відео' : 'Нове відео', wide: true,
+    fields: [{ k: 'title', l: 'Назва / тема відео', req: 1 },
+      { t: 'row', f: [{ k: 'ch', l: 'Канал', t: 'select', o: S.myChans.map(c => [c.id, c.title]) }, { k: 'date', l: 'Дата виходу', t: 'date' }] },
+      { t: 'row', f: [{ k: 'status', l: 'Стан', t: 'select', o: Object.entries(VID_ST) }, { k: 'link', l: 'Посилання на відео', ph: 'Коли вийде' }] },
+      { k: 'about', l: 'Про що відео (за бажанням)', t: 'textarea', h: 90 }],
+    values: { ch: x.ch || (V.ytCh && V.ytCh !== 'all' ? V.ytCh : S.myChans[0]?.id), status: 'idea', ...x },
+    save: v => {
+      if (v.status === 'done' && x.status !== 'done') v.doneOn = today();
+      if (x.id) upsert('vids', x, v); else S.vids.push(newVid(v.ch, v));
+    },
+    del: x.id ? () => { remove('vids', x.id); V.vidOpen = ''; } : null,
+  }),
   tryNote: (x, e = {}) => openForm({
     title: e.id ? 'Нотатка' : 'Нова нотатка', wide: true,
     fields: [{ k: 'text', l: 'Нотатка', t: 'textarea', h: 180, req: 1 }], values: e,
@@ -1277,7 +1359,7 @@ const FORMS = {
   }),
 };
 const ADD = {
-  task: d => FORMS.task(d.d ? { date: d.d } : {}), wishes: () => FORMS.wishes(), tryItem: () => FORMS.tryItem(),  bond: () => FORMS.bond(), event: d => FORMS.event(d.d ? { date: d.d } : {}), bday: d => FORMS.bday(d.d ? { md: d.d.slice(5), year: Number(d.d.slice(0, 4)) } : {}), sub: () => FORMS.sub(),
+  task: d => FORMS.task(d.d ? { date: d.d } : {}), wishes: () => FORMS.wishes(), tryItem: () => FORMS.tryItem(), myChan: () => FORMS.myChan(), vid: () => FORMS.vid(),  bond: () => FORMS.bond(), event: d => FORMS.event(d.d ? { date: d.d } : {}), bday: d => FORMS.bday(d.d ? { md: d.d.slice(5), year: Number(d.d.slice(0, 4)) } : {}), sub: () => FORMS.sub(),
   expense: () => FORMS.tx({}, 'expense'), income: () => FORMS.tx({}, 'income'), transfer: () => FORMS.transfer(), account: () => FORMS.account(),
   stream: () => FORMS.stream(), platform: d => FORMS.platform({ stream: d.s || V.incTab }), withdrawal: d => FORMS.withdrawal({ platform: d.p }),
   sale: d => FORMS.sale({ platform: d.p, stream: d.s || (d.p ? find('platforms', d.p)?.stream : V.incTab) }), material: d => FORMS.material({ stream: d.s || V.incTab }), resource: () => FORMS.resource(),
@@ -1301,7 +1383,7 @@ function openSheet(kind) {
    ДІЇ
    ========================================================= */
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 2800); }
-function go(v) { if (v === 'tries') V.tryOpen = ''; if (location.hash !== '#' + v) location.hash = v; else render(); }
+function go(v) { if (v === 'tries') V.tryOpen = ''; if (v === 'mytube') V.vidOpen = ''; if (location.hash !== '#' + v) location.hash = v; else render(); }
 function applyTheme() { document.documentElement.dataset.theme = S.settings.theme; const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = THEME_COLOR[S.settings.theme] || '#111215'; }
 const editors = { 'task-edit': 'tasks:task', 'event-edit': 'events:event', 'bday-edit': 'birthdays:bday', 'sub-edit': 'subs:sub', 'tx-edit': 'tx:tx', 'acc-edit': 'accounts:account', 'stream-edit': 'streams:stream', 'plat-edit': 'platforms:platform', 'w-edit': 'withdrawals:withdrawal', 'sale-edit': 'sales:sale', 'sidea-edit': 'sideIdeas:sidea', 'mat-edit': 'materials:material', 'res-edit': 'resources:resource', 'course-edit': 'courses:course', 'wish-edit': 'wishlist:wish', 'idea-edit': 'ideas:idea', 'diary-edit': 'diary:diary', 'premiere-edit': 'premieres:premiere', 'film-edit': 'films:film', 'wishes-edit': 'wishes:wishes', 'shop-edit': 'shop:shop', 'shopcat-edit': 'shopCats:shopcat', 'bond-edit': 'bonds:bond', 'watch-edit': 'watch:watchItem', 'yt-edit': 'channels:ytChannel', 'book-edit': 'books:book', 'series-edit': 'series:series' };
 const ACT = {
@@ -1392,6 +1474,17 @@ const ACT = {
   'course-done': d => { find('courses', d.id).done = true; save(); render(); toast('Курс у пройдених'); },
   'wish-start': d => { const w = find('wishlist', d.id); FORMS.course({ title: w.title, link: w.link, note: w.note }); MODAL.save = (orig => v => { orig(v); remove('wishlist', w.id); })(MODAL.save); },
   'idea-coll': d => { V.ideaColl = d.k; render(); },
+  'yt-ch': d => { V.ytCh = d.k; render(); },
+  'vid-tab': d => { V.vidTab = d.k; render(); },
+  'vid-open': d => { V.vidOpen = d.id; render(); window.scrollTo(0, 0); },
+  'vid-back': () => { V.vidOpen = ''; render(); window.scrollTo(0, 0); },
+  'vid-toggle': d => { const x = find('vids', d.id); if (x.status === 'done') x.status = 'work'; else { x.status = 'done'; x.doneOn = today(); if (!x.date) x.date = today(); } save(); render(); },
+  'vid-status': d => { const x = find('vids', d.id); if (d.k === 'done' && x.status !== 'done') { x.doneOn = today(); if (!x.date) x.date = today(); } x.status = d.k; save(); render(); },
+  'vid-step': d => { const x = find('vids', d.id), st = x.steps[+d.i]; st.done = !st.done; if (st.done && x.status === 'idea') x.status = 'work'; save(); render(); },
+  'vid-step-del': d => { const x = find('vids', d.id); x.steps.splice(+d.i, 1); save(); render(); },
+  'vid-edit': d => FORMS.vid(find('vids', d.id)),
+  'vid-note-edit': d => { const x = find('vids', d.id); FORMS.tryNote(x, x.log.find(e => e.id === d.n)); },
+  'mych-edit': d => FORMS.myChan(find('myChans', d.id)),
   'try-open': d => { V.tryOpen = d.id; render(); window.scrollTo(0, 0); },
   'try-back': () => { V.tryOpen = ''; render(); window.scrollTo(0, 0); },
   'try-tab': d => { V.tryTab = d.k; render(); },
@@ -1475,6 +1568,9 @@ Object.entries(editors).forEach(([act, spec]) => { const [coll, form] = spec.spl
 
 const SUBMIT = {
   'quick-try': f => { const t = f.elements.t.value.trim(); if (!t) return; S.tries.push({ id: uid(), title: t, kind: 'once', status: V.tryTab === 'doing' ? 'doing' : 'plan', about: '', steps: [], log: [], created: today() }); save(); render(); $('form[data-form="quick-try"] input')?.focus(); },
+  'quick-vid': f => { const t = f.elements.t.value.trim(); if (!t) return; S.vids.push(newVid(f.dataset.ch, { title: t })); save(); render(); $('form[data-form="quick-vid"] input')?.focus(); },
+  'vid-step-add': f => { const t = f.elements.t.value.trim(), x = find('vids', f.dataset.id); if (!t || !x) return; x.steps.push({ id: uid(), t, done: false }); save(); render(); $('form[data-form="vid-step-add"] input')?.focus(); },
+  'vid-note-add': f => { const t = f.elements.t.value.trim(), x = find('vids', f.dataset.id); if (!t || !x) return; x.log.push({ id: uid(), at: new Date().toISOString(), text: t }); if (x.status === 'idea') x.status = 'work'; save(); render(); },
   'try-step-add': f => { const t = f.elements.t.value.trim(), x = find('tries', f.dataset.id); if (!t || !x) return; x.steps.push({ id: uid(), t, done: false }); if (x.kind === 'once') x.kind = 'long'; save(); render(); $('form[data-form="try-step-add"] input')?.focus(); },
   'try-note-add': f => { const t = f.elements.t.value.trim(), x = find('tries', f.dataset.id); if (!t || !x) return; x.log.push({ id: uid(), at: new Date().toISOString(), text: t }); if (x.status === 'plan') x.status = 'doing'; save(); render(); },
   'shop-add': f => {
@@ -1499,7 +1595,7 @@ function navHTML() {
     SECTIONS.map(n => `<button class="nav-i ${a === n.v ? 'on' : ''}" style="--sec:var(${n.s})" data-act="go" data-v="${n.v}"><i class="ti ${n.i}"></i>${n.l}</button>`).join('') +
     `<div class="nav-sep"></div><button class="nav-i ${a === 'settings' ? 'on' : ''}" data-act="go" data-v="settings"><i class="ti ti-settings"></i>Налаштування</button>`;
 }
-const VIEWS = { home: vHome, month: vMonth, budget: vBudget, income: vIncome, learn: vLearn, ideas: vIdeas, work: vWork, wishes: vWishes, shop: vShop, tries: vTries, diary: vDiary, blog: vBlog, premieres: vPremieres, media: () => vMedia(false), kino: () => vMedia(true), settings: vSettings };
+const VIEWS = { home: vHome, month: vMonth, budget: vBudget, income: vIncome, learn: vLearn, ideas: vIdeas, work: vWork, wishes: vWishes, shop: vShop, tries: vTries, mytube: vMyTube, diary: vDiary, blog: vBlog, premieres: vPremieres, media: () => vMedia(false), kino: () => vMedia(true), settings: vSettings };
 function render() {
   const v = V.view;
   $('#main').innerHTML = (VIEWS[v] || vHome)();
@@ -1580,7 +1676,7 @@ document.addEventListener('change', e => {
   rd.readAsText(e.target.files[0]);
 });
 ['modal', 'sheet'].forEach(id => $('#' + id).addEventListener('click', e => { if (e.target.id === id) e.target.close(); }));
-window.addEventListener('hashchange', () => { const nv = location.hash.slice(1) || 'home'; if (V.view === 'diary' && nv !== 'diary') V.diaryOpen = false; if (nv !== 'tries') V.tryOpen = ''; V.view = nv; render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const nv = location.hash.slice(1) || 'home'; if (V.view === 'diary' && nv !== 'diary') V.diaryOpen = false; if (nv !== 'tries') V.tryOpen = ''; if (nv !== 'mytube') V.vidOpen = ''; V.view = nv; render(); window.scrollTo(0, 0); });
 window.addEventListener('focus', () => { if (V._day !== today()) { V._day = today(); render(); } });
 
 
@@ -1673,7 +1769,7 @@ function merge3(B, L, R) {
   }
   return out;
 }
-const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'channels', 'tries', 'sales', 'withdrawals'];
+const USER_COLLS = ['tasks', 'events', 'birthdays', 'subs', 'accounts', 'tx', 'ideas', 'diary', 'courses', 'wishlist', 'work', 'blog', 'wishes', 'shop', 'bonds', 'films', 'series', 'books', 'watch', 'channels', 'tries', 'myChans', 'vids', 'sales', 'withdrawals'];
 const pristine = s => USER_COLLS.every(k => !(s[k] || []).length);
 
 async function syncNow(interactive = false) {
