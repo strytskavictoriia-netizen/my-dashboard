@@ -99,7 +99,7 @@ function blank() {
     streams: [{ id: 'stocks', name: 'Стоки', kind: 'stock', note: '' }, { id: 'pod', name: 'Print on Demand', kind: 'pod', note: '' }],
     platforms: [P('stocks', 'Adobe Stock'), P('stocks', 'Dreamstime'), P('stocks', 'Magnific'), P('stocks', 'Shutterstock'), P('pod', 'Redbubble')],
     withdrawals: [], sales: [], sideIdeas: [], materials: [], resources: [],
-    courses: [], wishlist: [], ideas: [], diary: [], premieres: [],
+    courses: [], wishlist: [], ideas: [], diary: [], gone: {}, premieres: [],
     films: [], series: [], books: [], watch: [], channels: [], bonds: [], workSecs: [], work: [], blogSecs: [], blog: [], wishes: [], tries: [], myChans: [], vids: [], shopCats: [{ id: 'sc-food', name: 'Продукти' }, { id: 'sc-home', name: 'Побутова хімія' }], shop: [],
   };
 }
@@ -116,8 +116,19 @@ function migrate(s) {
   return s;
 }
 function load() { try { const r = localStorage.getItem(KEY); if (r) return migrate(JSON.parse(r)); } catch (e) { } return migrate(blank()); }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не вдалося зберегти дані'); } syncSoon(); }
+// Які записи є зараз (колекція:id) — щоб помітити, що саме видалили
+function idSet(st) { const m = new Set(); for (const [k, v] of Object.entries(st)) if (Array.isArray(v)) v.forEach(x => { if (x && typeof x === 'object' && x.id) m.add(k + ':' + x.id); }); return m; }
+let IDS = null;
+function noteDeletes() {
+  const now = idSet(S), g = S.gone || (S.gone = {}), t = today();
+  if (IDS) IDS.forEach(k => { if (!now.has(k)) g[k] = t; });
+  now.forEach(k => { if (g[k]) delete g[k]; });
+  const old = ds(new Date(Date.now() - 200 * 864e5)); for (const k in g) if (g[k] < old) delete g[k];
+  IDS = now;
+}
+function save() { noteDeletes(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Не вдалося зберегти дані'); } syncSoon(); }
 let S = load();
+IDS = idSet(S);
 const V = {
   view: 'home', mMonth: monthStart(today()), mDay: today(), mTab: 'cal', bMonth: today().slice(0, 7), bAcc: 'all',
   incTab: 'stocks', learnTab: 'now', mediaTab: 'books', kinoTab: 'over', ideaColl: 'all', wishKind: 'all', ideaQ: '', ideaSort: 'new', diaryOpen: false, pMonth: monthStart(today()), kinoCat: 'top', trReg: 'all', pyMonth: '', pyKind: 'all', pyAll: false,
@@ -1673,7 +1684,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'ideaSort') { V.ideaSort = e.target.value; $('#ideaList').innerHTML = ideaList(); return; }
   if (e.target.id !== 'importFile' || !e.target.files[0]) return;
   const rd = new FileReader();
-  rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.settings || !Array.isArray(d.tasks)) throw 0; S = migrate(d); save(); applyTheme(); render(); toast('Дані відновлено'); } catch (err) { toast('Цей файл не схожий на копію дешборду'); } };
+  rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.settings || !Array.isArray(d.tasks)) throw 0; S = migrate(d); IDS = idSet(S); save(); applyTheme(); render(); toast('Дані відновлено'); } catch (err) { toast('Цей файл не схожий на копію дешборду'); } };
   rd.readAsText(e.target.files[0]);
 });
 ['modal', 'sheet'].forEach(id => $('#' + id).addEventListener('click', e => { if (e.target.id === id) e.target.close(); }));
@@ -1744,14 +1755,16 @@ async function gUpload(blob, meta, id) {
 /* ---------- Злиття: база (останній спільний стан) + цей пристрій + Диск ---------- */
 const J = x => JSON.stringify(x);
 const hasIds = a => Array.isArray(a) && a.every(x => x && typeof x === 'object' && x.id);
-function mergeArr(b, l, r) {
+// Запис зникає лише тоді, коли його справді видалили (є позначка в gone).
+// Якщо запису просто немає в одній з копій (стара копія, збій браузера) — він лишається.
+function mergeArr(b, l, r, k = '', gone = {}) {
   const bm = new Map((hasIds(b) ? b : []).map(x => [x.id, x])), lm = new Map(l.map(x => [x.id, x])), rm = new Map(r.map(x => [x.id, x]));
   const out = [];
   for (const id of [...lm.keys(), ...[...rm.keys()].filter(id => !lm.has(id))]) {
+    if (gone[k + ':' + id]) continue;
     const bi = bm.get(id), li = lm.get(id), ri = rm.get(id);
     if (li && ri) out.push(J(li) !== J(bi) ? li : ri);
-    else if (li) { if (!bi || J(li) !== J(bi)) out.push(li); }   // на Диску видалено: лишаємо, лише якщо тут нове чи змінене
-    else if (ri) { if (!bi || J(ri) !== J(bi)) out.push(ri); }   // тут видалено: лишаємо, лише якщо там нове чи змінене
+    else out.push(li || ri);
   }
   return out;
 }
@@ -1762,9 +1775,11 @@ function mergeObj(b, l, r) {
 }
 function merge3(B, L, R) {
   B = B || {}; const out = {};
+  const gone = { ...(R.gone || {}), ...(L.gone || {}) };
   for (const k of new Set([...Object.keys(L), ...Object.keys(R)])) {
     const b = B[k], l = L[k], r = R[k];
-    if (hasIds(l) && hasIds(r)) out[k] = mergeArr(b, l, r);
+    if (k === 'gone') out[k] = gone;
+    else if (hasIds(l) && hasIds(r)) out[k] = mergeArr(b, l, r, k, gone);
     else if (k === 'settings' && l && r) out[k] = mergeObj(b || {}, l, r);
     else { const v = J(l) !== J(b) ? (l === undefined ? r : l) : (r === undefined ? l : r); if (v !== undefined) out[k] = v; }
   }
@@ -1804,7 +1819,7 @@ async function syncNow(interactive = false) {
     // якщо за час синхронізації тут щось змінили — додаємо це зверху і дошлемо наступним кругом
     if (J(S) !== snap) { merged = migrate(merge3(JSON.parse(snap), S, merged)); GSTATE.again = true; }
     const txt = J(merged), changed = J(S) !== txt;
-    S = merged;
+    S = merged; IDS = idSet(S);
     try { localStorage.setItem(KEY, txt); localStorage.setItem(BASE_KEY, uploaded); } catch (e) { }
     GS.last = Date.now(); gsSave();
     setSync('ok');
